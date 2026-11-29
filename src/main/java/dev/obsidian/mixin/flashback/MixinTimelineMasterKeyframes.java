@@ -107,7 +107,7 @@ public abstract class MixinTimelineMasterKeyframes {
         target = "Lcom/moulberry/flashback/editor/ui/windows/TimelineWindow;renderKeyframes(FFFIFI)V"))
     private static void obsidian$drawMasters(ReplayServer replayServer, FlashbackMeta metadata, CallbackInfo ci) {
         MasterKeyframeOverlay.draw(x + middleX, x + width, y + height, tick -> x + replayTickToTimelineX(tick),
-            mouseX, mouseY, tick -> MasterKeyframes.tracksAt(tick, obsidian$trackTicks()).size());
+            mouseX, mouseY, grabbedKeyframe);
     }
 
     // ------------------------------------------------------------------ click / drag
@@ -162,15 +162,13 @@ public abstract class MixinTimelineMasterKeyframes {
             return;
         }
         int tick = MasterKeyframeOverlay.menuTick();
-        int count = tick < 0 ? 0 : MasterKeyframes.tracksAt(tick, obsidian$trackTicks()).size();
-        ImGui.textDisabled(count == 1 ? "1 keyframe" : count + " keyframes");
-        ImGui.separator();
-        if (ImGui.menuItem("Delete all") && count > 0) {
+        boolean hasKeyframes = tick >= 0 && !MasterKeyframes.tracksAt(tick, obsidian$trackTicks()).isEmpty();
+        if (ImGui.menuItem("Delete all", MasterKeyframeOverlay.ICON_DELETE) && hasKeyframes) {
             obsidian$selectAllAt(tick, false);
             removeAllSelectedKeyframes();
             MasterKeyframeOverlay.setMenuTick(-1);
         }
-        if (ImGui.menuItem("Copy all") && count > 0) {
+        if (ImGui.menuItem("Copy all", MasterKeyframeOverlay.ICON_COPY) && hasKeyframes) {
             obsidian$selectAllAt(tick, false);
             performCopy(replayServer.getTotalReplayTicks(), false, false, false);
         }

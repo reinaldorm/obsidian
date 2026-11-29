@@ -19,6 +19,10 @@ public final class MasterKeyframeOverlay {
 
     public static final String MENU_ID = "##ObsidianMasterKeyframeMenu";
 
+    /** Material Icons Round glyphs (merged into the editor font by Flashback; copy is added by Obsidian). */
+    public static final String ICON_DELETE = "\ue872";
+    public static final String ICON_COPY = "\ue14d";
+
     private static final MasterKeyframes.Frame FRAME = new MasterKeyframes.Frame();
     private static int menuTick = -1;
 
@@ -61,7 +65,7 @@ public final class MasterKeyframeOverlay {
      * {@code tickToX} maps a tick to a screen X.
      */
     public static void draw(float areaLeft, float areaRight, float areaBottom, IntToDoubleFunction tickToX,
-                            float mouseX, float mouseY, IntToCount keyframesAt) {
+                            float mouseX, float mouseY, boolean dragging) {
         int[] ticks = FRAME.ticks();
         if (ticks.length == 0) {
             return;
@@ -75,7 +79,7 @@ public final class MasterKeyframeOverlay {
         ImDrawList draw = ImGui.getWindowDrawList();
         draw.pushClipRect(areaLeft + 1, TimelineHeader.headerTop(), areaRight, areaBottom);
 
-        if (hovered >= 0) {
+        if (hovered >= 0 && !dragging) {
             // Guide down through the tracks this master controls.
             float gx = (float) tickToX.applyAsDouble(hovered);
             draw.addLine(gx, cy + r, gx, areaBottom, abgr(Palette.ACCENT, 0x70), Math.max(1, scale));
@@ -87,26 +91,14 @@ public final class MasterKeyframeOverlay {
             if (cx < areaLeft - r || cx > areaRight + r) {
                 continue;
             }
-            boolean selected = FRAME.isSelected(tick);
-            int fill = tick == hovered ? Palette.ACCENT_HOVER : Palette.ACCENT;
+            // Dimmed at rest so the strip stays calm; full accent when selected or hovered.
+            boolean active = FRAME.isSelected(tick) || tick == hovered;
+            int fill = active ? (tick == hovered ? Palette.ACCENT_HOVER : Palette.ACCENT) : Palette.ACCENT_DIM;
+            int letter = active ? Palette.TEXT_PRIMARY : Palette.withAlpha(Palette.TEXT_PRIMARY, 0x99);
             draw.addCircleFilled(cx, cy, r, abgr(fill), 24);
-            if (selected) {
-                draw.addCircle(cx, cy, r + Math.max(1.5f, 2 * scale), abgr(Palette.TEXT_PRIMARY), 24, Math.max(1, 1.5f * scale));
-            }
             float textW = ImGui.getFont().calcTextSizeAX(fontSize, Float.MAX_VALUE, 0, "M");
-            draw.addText(ImGui.getFont(), fontSize, cx - textW / 2f, cy - fontSize / 2f, abgr(Palette.TEXT_PRIMARY), "M");
+            draw.addText(ImGui.getFont(), fontSize, cx - textW / 2f, cy - fontSize / 2f, abgr(letter), "M");
         }
         draw.popClipRect();
-
-        if (hovered >= 0) {
-            int count = keyframesAt.count(hovered);
-            ImGui.setTooltip(count == 1 ? "1 keyframe" : count + " keyframes");
-        }
-    }
-
-    /** Number of keyframes (all tracks) at a tick, for the hover tooltip. */
-    @FunctionalInterface
-    public interface IntToCount {
-        int count(int tick);
     }
 }
