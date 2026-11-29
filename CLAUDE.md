@@ -33,8 +33,10 @@ Read-only clone at `../flashback-upstream` (branch `1.21`, HEAD = 0.39.9). Use i
 
 ## UI design
 
-All UI work follows [`docs/design.md`](docs/design.md) (palette, spacing, components, wording), based on the
-screenshots in `docs/design/reference/`. Read it before building or changing any UI. Screenshot new UI
+All UI work follows [`docs/design.md`](docs/design.md) (palette, spacing, components, wording). Obsidian
+restyles Flashback's whole editor to this guide, not just its own windows. Layout comes from the screenshots
+in `docs/design/reference/`; colors come only from the guide's obsidian purple/dark palette (never the
+reference's red). Read it before building or changing any UI. Screenshot new UI
 (xvfb + `runClient`) and compare against the reference before opening the PR.
 
 ## Workflow

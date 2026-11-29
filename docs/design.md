@@ -1,44 +1,52 @@
 # Obsidian UI style guide
 
-All Obsidian UI follows this guide. It is drawn from the reference screenshots in
-[`design/reference/`](design/reference/) (a third-party replay editor the user picked as the target look).
-We borrow the **style** (palette, spacing, component shapes, layout patterns), never its name, logo,
-icons or other assets.
+All Obsidian UI follows this guide, **including Flashback's own editor**: Obsidian restyles the whole
+Flashback editor (menu bar, side panels, timeline, popups) so everything reads as one app.
 
-Obsidian's UI is drawn with Dear ImGui inside Flashback's editor, so every value below is meant to map
-onto `ImGuiStyle` colors/vars or `ImDrawList` calls. Values marked *(verify)* are estimates from the
-screenshots and get confirmed the first time they're built.
+Layout and component shapes come from the reference screenshots in [`design/reference/`](design/reference/)
+(a third-party replay editor the user picked). We borrow its **layout and shapes only**. Its red-brown
+palette is replaced by Obsidian's own purple/dark palette below, and we never use its name, logo, icons or
+other assets.
+
+Flashback's editor is drawn with Dear ImGui, so every value below maps onto `ImGuiStyle` colors/vars or
+`ImDrawList` calls. Values marked *(verify)* are estimates and get confirmed the first time they're built.
+
+![Palette preview](design/palette-preview.png)
 
 ## Look in one sentence
 
-Warm charcoal surfaces with a faint red-brown tint, one hot red accent used only for "on / active /
-primary", soft rounded shapes, and calm, compact rows of label-left / control-right settings.
+Volcanic-glass near-blacks with a cold violet tint, one crying-obsidian purple accent used only for
+"on / active / primary", soft rounded shapes, and calm, compact rows of label-left / control-right settings.
 
 ## Colors
 
-Sampled from the reference screenshots.
+![Swatches](design/palette-swatches.png)
 
 | Token | Hex | Used for |
 |---|---|---|
-| `bg.base` | `#231F20` | Outermost background, behind panels |
-| `bg.toolbar` | `#241F21` | Timeline toolbar strip, divider lines between areas |
-| `bg.surface` | `#312A2C` | Panels, windows, menu bar, timeline, input fields |
-| `bg.raised` | `#4B3639` | Section cards, inactive tabs, scrollbar track |
-| `bg.raised.hover` | `#5B4649` | Hover on raised elements, scrollbar thumb |
-| `line.grid` | `#444041` | Timeline gridlines, subtle separators |
-| `accent` | `#FF2840` | Active tab, toggle on, selected track, primary button, active tool |
-| `accent.dim` | `#8D4148` | Playhead line, accent at rest on dark backgrounds *(verify)* |
-| `toggle.off` | `#A7757C` | Toggle track when off |
-| `text.primary` | `#DFDFDF` | Headings, labels on accent, toggle knob, icons |
-| `text.body` | `#D4D0D0` | Setting labels, normal text |
-| `text.muted` | `#7D797A` | Placeholders ("Search elements…"), status bar, empty-state text |
+| `bg.base` | `#0E0B14` | Outermost background, behind panels |
+| `bg.toolbar` | `#120E19` | Timeline toolbar strip, divider lines between areas |
+| `bg.surface` | `#19141F` | Panels, windows, menu bar, timeline, input fields |
+| `bg.raised` | `#251D30` | Section cards, inactive tabs, scrollbar track |
+| `bg.raised.hover` | `#342844` | Hover on raised elements, scrollbar thumb |
+| `line.grid` | `#2C2438` | Timeline gridlines, subtle separators |
+| `accent` | `#7C3AED` | Active tab, toggle on, selected track, primary button, active tool |
+| `accent.dim` | `#4C2A85` | Playhead line, accent at rest on dark backgrounds |
+| `toggle.off` | `#3F3452` | Toggle track when off |
+| `text.primary` | `#F1EEF7` | Headings, labels on accent, toggle knob, icons |
+| `text.body` | `#CBC3D8` | Setting labels, normal text |
+| `text.muted` | `#8D84A1` | Placeholders ("Search elements…"), status bar, empty-state text |
+
+Contrast (WCAG): `text.primary` on `accent` 4.97:1, `text.body` on `bg.raised` 9.5:1,
+`text.muted` on `bg.surface` 5.1:1 and on `bg.raised` 4.6:1. Keep any new pair at 4.5:1 or above for text.
 
 Rules:
-- **Accent means state.** Red marks only what is on, selected, active or the primary action. Never use it
-  for decoration, warnings, or large fills beyond a single selected row.
-- No gradients, no drop shadows, no pure black UI surfaces (the black around the game viewport is the
-  viewport letterbox, not a UI color).
-- Errors use `accent` text plus a clear message; there is no separate warning palette.
+- **Accent means state.** Purple marks only what is on, selected, active or the primary action. Never use
+  it for decoration or large fills beyond a single selected row.
+- **No red anywhere** except a destructive-action confirmation, if one is ever needed.
+- No gradients, no drop shadows, no glow. Surfaces stay violet-tinted near-blacks, never neutral grey or
+  pure black (the black around the game viewport is the letterbox, not a UI color).
+- Errors use `text.primary` on `bg.raised` with a clear message; there is no separate warning palette.
 
 ## Shape and spacing *(verify against first build; screenshots are at 75% UI scale)*
 
@@ -119,8 +127,10 @@ behind a `text.primary` icon. Tooltip on hover names the action.
 ```
 
 - Everything is left-aligned except controls in setting rows (right) and empty states (centered).
-- Obsidian's own windows (for example the FOV curve editor) use the same surfaces, cards and rows, so
-  they read as part of one app.
+- Flashback's existing windows are restyled to these tokens, and Obsidian's own windows (for example the
+  FOV curve editor) use the same surfaces, cards and rows, so it all reads as one app.
+- Restyling Flashback happens through a theme applied at Flashback's ImGui style setup (one thin mixin
+  delegating to a theme class), not by patching each window.
 
 ## Writing
 
@@ -130,11 +140,12 @@ behind a `text.primary` icon. Tooltip on hover names the action.
 
 ## Don't
 
-- Use red for anything that isn't on / selected / active / primary.
+- Use the accent for anything that isn't on / selected / active / primary.
 - Add outlines or borders around cards, tabs or fields.
 - Use gradients, shadows, glow, or blur.
 - Use all-caps labels, eyebrow labels, or `→` on buttons.
-- Copy the reference product's name, logo, icons or other assets.
+- Copy the reference product's name, logo, icons, assets or its red palette.
+- Use red, or any color outside the palette table.
 
 ## Changing this guide
 
