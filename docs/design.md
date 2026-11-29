@@ -30,10 +30,11 @@ Volcanic-glass near-blacks with a cold violet tint, one crying-obsidian purple a
 | `bg.raised` | `#251D30` | Section cards, inactive tabs, scrollbar track |
 | `bg.raised.hover` | `#342844` | Hover on raised elements, scrollbar thumb |
 | `line.grid` | `#2C2438` | Timeline gridlines, subtle separators |
+| `line.strong` | `#3D3350` | Structural dividers that must stay visible (timeline track divider, ruler baseline) |
 | `accent` | `#7C3AED` | Active tab, toggle on, selected track, primary button, active tool |
 | `accent.hover` | `#8B52F0` | Hover on accent-filled buttons |
 | `accent.dim` | `#4C2A85` | Playhead line, accent at rest on dark backgrounds |
-| `toggle.off` | `#3F3452` | Toggle track when off |
+| `toggle.off` | `#4A3D5F` | Toggle track when off |
 | `text.primary` | `#F1EEF7` | Headings, labels on accent, toggle knob, icons |
 | `text.body` | `#CBC3D8` | Setting labels, normal text |
 | `text.muted` | `#8D84A1` | Placeholders ("Search elements…"), status bar, empty-state text |
@@ -133,7 +134,12 @@ behind a `text.primary` icon. Tooltip on hover names the action.
 - Flashback's existing windows are restyled to these tokens, and Obsidian's own windows (for example the
   FOV curve editor) use the same surfaces, cards and rows, so it all reads as one app.
 - Restyling Flashback happens through a theme applied at Flashback's ImGui style setup (one thin mixin
-  delegating to a theme class), not by patching each window.
+  delegating to a theme class), not by patching each window. Implementation: `client.editor.ObsidianTheme`
+  (all `ImGuiCol` colors and style sizes, scaled by Flashback's UI scale), `client.editor.ObsidianWidgets`
+  (section cards, pill toggles), `client.editor.EditorFonts` (Sora in ImGui). Hard-coded Flashback colors
+  (timeline accents, ruler, playhead, viewport focus outline) are swapped one by one in their mixins.
+- In ImGui, setting rows inside a section card leave ~40% of the card for the label of sliders and dropdowns;
+  toggles keep the label left and the switch on the card's right padding edge.
 
 ## Writing
 

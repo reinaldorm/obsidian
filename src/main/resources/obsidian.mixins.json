@@ -6,6 +6,10 @@
   "client": [
     "MixinMinecraft",
     "flashback.MixinFlashback",
+    "flashback.MixinReplayUI",
+    "flashback.MixinReplayUIDefaults",
+    "flashback.MixinTimelineWindow",
+    "flashback.MixinVisualsWindow",
     "flashback.SelectReplayScreenAccessor"
   ],
   "injectors": {

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Launches the dev client on a virtual display, opens a screen via DevHooks and saves a screenshot.
 # Usage: scripts/ui-screenshot.sh <output.png> [down-presses] [WIDTHxHEIGHT] [gui-scale, 0 = auto]
+# Set SCREEN=editor to screenshot the Flashback editor (records a test replay on first run; slow).
 # Linux only (needs xvfb-run and ImageMagick's `import`). Intended for Claude Code / CI-style UI review.
 set -euo pipefail
 OUT="$(realpath -m "$1")"; DOWN="${2:-0}"; SIZE="${3:-1280x720}"; SCALE="${4:-0}"
@@ -10,14 +11,20 @@ for kv in onboardAccessibility:false fullscreen:true "guiScale:$SCALE"; do
   k="${kv%%:*}"; grep -q "^$k:" run/options.txt && sed -i "s/^$k:.*/$kv/" run/options.txt || echo "$kv" >> run/options.txt
 done
 LOG="$(mktemp)"
-export OBSIDIAN_DEV_SCREEN=replays OBSIDIAN_DEV_DOWN="$DOWN"
+if [ "${SCREEN:-replays}" = editor ] && [ ! -f run/flashback/replays/obsidian-dev.zip ]; then
+  echo "Recording test replay (first run only)..."
+  OBSIDIAN_DEV_SCREEN=editor timeout 600 xvfb-run -a -s "-screen 0 ${SIZE}x24" ./gradlew --no-daemon -q runClient > "$LOG" 2>&1 || true
+fi
+export OBSIDIAN_DEV_SCREEN="${SCREEN:-replays}" OBSIDIAN_DEV_DOWN="$DOWN"
+if [ "$OBSIDIAN_DEV_SCREEN" = editor ]; then READY="Dev hook: editor opened"; WAIT=900; SETTLE=10; else READY="Dev hook: replay browser opened"; WAIT=180; SETTLE=6; fi
+export READY WAIT SETTLE
 xvfb-run -a -s "-screen 0 ${SIZE}x24" bash -c '
   ./gradlew --no-daemon -q runClient > "$0" 2>&1 &
   PID=$!
-  for i in $(seq 1 180); do
-    grep -q "Dev hook: replay browser opened" "$0" 2>/dev/null && break; sleep 1
+  for i in $(seq 1 "$WAIT"); do
+    grep -q "$READY" "$0" 2>/dev/null && break; sleep 1
   done
-  sleep 6
+  sleep "$SETTLE"
   xdotool mousemove 2 2 2>/dev/null || true; sleep 1
   import -window root "$1"
   kill $PID 2>/dev/null; pkill -f KnotClient 2>/dev/null || true

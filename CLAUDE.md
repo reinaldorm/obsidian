@@ -37,9 +37,11 @@ All UI work follows [`docs/design.md`](docs/design.md) (palette, spacing, compon
 restyles Flashback's whole editor to this guide, not just its own windows. Layout comes from the screenshots
 in `docs/design/reference/`; colors come only from the guide's obsidian purple/dark palette (never the
 reference's red). Read it before building or changing any UI. Screenshot new UI with
-`scripts/ui-screenshot.sh <out.png> [down-presses] [WxH] [gui-scale]` (uses `DevHooks`, xvfb, xdotool,
-ImageMagick) at GUI scale 2 and 3, and compare against the reference before opening the PR. Draw with
-`client.ui.UiDraw` (rounded shapes, Sora font faces) and colors from `ui.Palette`.
+`scripts/ui-screenshot.sh <out.png> [down-presses] [WxH] [gui-scale]` (prefix `SCREEN=editor` for the
+Flashback editor; first run records `run/flashback/replays/obsidian-dev.zip`) (uses `DevHooks`, xvfb, xdotool,
+ImageMagick) at GUI scale 2 and 3, and compare against the reference before opening the PR. Draw vanilla screens with
+`client.ui.UiDraw` (rounded shapes, Sora font faces); ImGui with `client.editor.ObsidianWidgets` and
+`ui.ImColors.abgr(...)` (ImGui colors are ABGR); colors always from `ui.Palette`.
 
 ## Workflow
 
