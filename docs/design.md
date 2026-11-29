@@ -109,6 +109,15 @@ dropdowns use the same `control` fill.
 - Ruler with time labels in `text.muted`, gridlines in `line.grid`.
 - Playhead: thin `accent.dim` line with an `accent` marker at the ruler.
 
+**Timeline tabs.** The top strip of the timeline area is a tab bar (ImGui dock tabs): "Timeline" first, then
+editor tabs such as "Graph Editor". Selected tab: `accent`; others: `bg.raised`. New timeline-area editors are
+added as tabs here, not as floating windows.
+
+**Track list header.** Pinned to the top of the track column and never scrolls: scene dropdown on the left
+stretching to the add button, square "+" add button on the right in `accent` (the one accent control in the
+column, so adding stands out), `bg.surface` behind it with a `line.grid` hairline below. Tracks scroll underneath
+and are clipped at its bottom edge.
+
 **Status bar.** Bottom strip on `bg.surface`. Left: a one-line contextual hint in `text.muted`
 ("Camera 1 track: click to select or drag its name to reorder."). Right: small metrics.
 

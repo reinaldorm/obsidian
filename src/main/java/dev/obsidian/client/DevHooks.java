@@ -1,6 +1,13 @@
 package dev.obsidian.client;
 
 import com.moulberry.flashback.Flashback;
+import com.moulberry.flashback.keyframe.impl.FOVKeyframe;
+import com.moulberry.flashback.keyframe.types.FOVKeyframeType;
+import com.moulberry.flashback.state.EditorScene;
+import com.moulberry.flashback.state.EditorState;
+import com.moulberry.flashback.state.EditorStateManager;
+import com.moulberry.flashback.state.KeyframeTrack;
+import dev.obsidian.client.editor.GraphEditorWindow;
 import com.moulberry.flashback.screen.select_replay.SelectReplayScreen;
 import dev.obsidian.ObsidianClient;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -33,6 +40,8 @@ import java.util.stream.Stream;
  *   <li>{@code OBSIDIAN_DEV_SCREEN=editor}: open the Flashback editor on {@code flashback/replays/obsidian-dev.zip}.
  *       If that replay doesn't exist yet, create a test world, record a few seconds, save it and quit; the next
  *       launch then opens it.</li>
+ *   <li>{@code OBSIDIAN_DEV_TRACKS=n}: in editor mode, add {@code n} test FOV tracks with keyframes.</li>
+ *   <li>{@code OBSIDIAN_DEV_TAB=graph}: in editor mode, select the Graph Editor tab.</li>
  *   <li>{@code OBSIDIAN_DEV_DOWN=n}: press the down arrow {@code n} times once the replay browser has loaded.</li>
  * </ul>
  */
@@ -147,12 +156,37 @@ public final class DevHooks {
             }
             case OPENING -> {
                 if (Flashback.isInReplay() && client.screen == null && ticks > 40) {
+                    addTestTracks(parseInt(System.getenv("OBSIDIAN_DEV_TRACKS")));
+                    if ("graph".equals(System.getenv("OBSIDIAN_DEV_TAB"))) {
+                        GraphEditorWindow.requestFocus();
+                    }
                     ObsidianClient.LOGGER.info("Dev hook: editor opened");
                     phase = Phase.DONE;
                 }
             }
             case DONE -> {
             }
+        }
+    }
+
+    private static void addTestTracks(int count) {
+        EditorState state = EditorStateManager.getCurrent();
+        if (count <= 0 || state == null) {
+            return;
+        }
+        long stamp = state.acquireWrite();
+        try {
+            EditorScene scene = state.getCurrentScene(stamp);
+            for (int i = 0; i < count; i++) {
+                KeyframeTrack track = new KeyframeTrack(FOVKeyframeType.INSTANCE);
+                track.customName = "Test track " + (i + 1);
+                track.keyframesByTick.put(5 + i * 7, new FOVKeyframe(60 + i));
+                track.keyframesByTick.put(60 + i * 9, new FOVKeyframe(80 - i));
+                scene.keyframeTracks.add(track);
+            }
+            state.markDirty();
+        } finally {
+            state.release(stamp);
         }
     }
 

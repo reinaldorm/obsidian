@@ -45,3 +45,14 @@ Open any replay in the editor.
 - [ ] Every button has a visible fill before hovering, including in popups (click a player: Look At, Spectate, Copy UUID, Set Audio Source); text fields, checkbox boxes and dropdowns are visible too.
 - [ ] Replay browser: search box, Edit, Delete, Load replay file…, Flashback options and Back all have a visible fill.
 - [ ] Other windows (Player List, Movement, Render Filter, Export) look consistent and still work.
+
+## Timeline header and tabs
+
+- [ ] The scene dropdown and a purple "+" button sit at the top of the track list; the dropdown stretches up to the "+".
+- [ ] "+" opens the Add Element menu (Camera, FOV, …); adding an element works as before; hovering "+" shows "Add Element".
+- [ ] With enough tracks to scroll, the header stays at the top; tracks scroll underneath without showing through, on both the name column and the keyframe area.
+- [ ] Track names still line up with their keyframe rows; clicking, dragging and box-selecting keyframes hits the right track (including after scrolling).
+- [ ] Scene dropdown still switches, creates, renames and deletes scenes.
+- [ ] The timeline's top strip shows "Timeline" and "Graph Editor" tabs; switching back and forth works and the timeline keeps playing/state.
+- [ ] Graph Editor shows a grid with a "Graph editor" placeholder message.
+- [ ] Restarting the game keeps the tab layout (ImGui remembers it).

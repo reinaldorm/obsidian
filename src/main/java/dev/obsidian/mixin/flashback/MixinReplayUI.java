@@ -2,6 +2,7 @@ package dev.obsidian.mixin.flashback;
 
 import com.moulberry.flashback.editor.ui.ReplayUI;
 import dev.obsidian.client.editor.EditorFonts;
+import dev.obsidian.client.editor.GraphEditorWindow;
 import dev.obsidian.client.editor.ObsidianTheme;
 import dev.obsidian.ui.ImColors;
 import dev.obsidian.ui.Palette;
@@ -51,5 +52,12 @@ public abstract class MixinReplayUI {
     @ModifyConstant(method = "drawOverlayInternal", constant = @Constant(intValue = 0xFFC25823))
     private static int obsidian$viewportFocusOutline(int original) {
         return ImColors.abgr(Palette.ACCENT);
+    }
+
+    // Extra timeline tabs render right after the Timeline, so they can dock into its node.
+    @Inject(method = "drawOverlayInternal", at = @At(value = "INVOKE",
+        target = "Lcom/moulberry/flashback/editor/ui/windows/TimelineWindow;render()V", shift = At.Shift.AFTER))
+    private static void obsidian$renderTimelineTabs(CallbackInfo ci) {
+        GraphEditorWindow.render();
     }
 }
