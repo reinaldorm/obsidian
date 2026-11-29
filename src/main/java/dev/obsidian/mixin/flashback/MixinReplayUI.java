@@ -1,0 +1,55 @@
+package dev.obsidian.mixin.flashback;
+
+import com.moulberry.flashback.editor.ui.ReplayUI;
+import dev.obsidian.client.editor.EditorFonts;
+import dev.obsidian.client.editor.ObsidianTheme;
+import dev.obsidian.ui.ImColors;
+import dev.obsidian.ui.Palette;
+import imgui.moulberry90.ImGui;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/**
+ * Swaps the editor's main font (Inter) for Sora, and keeps the theme's sizes in step when the UI scale changes
+ * (Flashback rebuilds fonts on a scale change but doesn't re-apply its style).
+ */
+@Mixin(value = ReplayUI.class, remap = false)
+public abstract class MixinReplayUI {
+
+    @Shadow
+    private static String languageCode;
+
+    @Inject(method = "loadFont", at = @At("HEAD"), cancellable = true)
+    private static void obsidian$useSora(String name, CallbackInfoReturnable<byte[]> cir) {
+        if ("inter-medium.ttf".equals(name) && EditorFonts.supportsLanguage(languageCode)) {
+            byte[] sora = EditorFonts.sora();
+            if (sora != null) {
+                cir.setReturnValue(sora);
+            }
+        }
+    }
+
+    // initFonts can run outside the editor's ImGui context (e.g. on a language reload), so only mark the theme
+    // stale here and apply it at the start of the next editor frame, where the context is current.
+    @Inject(method = "initFonts", at = @At("TAIL"))
+    private static void obsidian$markThemeStale(String languageCode, CallbackInfo ci) {
+        ObsidianTheme.markStale();
+    }
+
+    @Inject(method = "drawOverlayInternal", at = @At(value = "INVOKE", target = "Limgui/moulberry90/ImGui;newFrame()V"))
+    private static void obsidian$refreshTheme(CallbackInfo ci) {
+        ObsidianTheme.applyIfStale(ImGui.getStyle());
+    }
+
+    // Focus outline around the game view (was blue).
+    @ModifyConstant(method = "drawOverlayInternal", constant = @Constant(intValue = 0xFFC25823))
+    private static int obsidian$viewportFocusOutline(int original) {
+        return ImColors.abgr(Palette.ACCENT);
+    }
+}

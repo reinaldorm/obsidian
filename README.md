@@ -25,7 +25,7 @@ Requires Java 21.
 
 ## Credits
 
-UI font: [Sora](https://github.com/sora-xor/sora-font) by the Sora Project Authors, licensed under the SIL Open Font License 1.1 (see `src/main/resources/assets/obsidian/font/Sora-OFL.txt`).
+UI font: [Sora](https://github.com/sora-xor/sora-font) by the Sora Project Authors, licensed under the SIL Open Font License 1.1 (see `src/main/resources/assets/obsidian/font/sora-ofl.txt`; the editor copy in `assets/obsidian/imgui/` is a Medium-weight subset under the same license).
 
 ## Status
 

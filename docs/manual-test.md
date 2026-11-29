@@ -28,3 +28,20 @@ Open it from the title screen's Flashback replay button (and from the editor's m
 - [ ] Empty replay folder shows "No replays yet" with a "Load replay file…" button.
 - [ ] "Load replay file…" and "Flashback options" open Flashback's file picker / settings.
 - [ ] Text is sharp at GUI scale 2, 3 and 4 (Options → Video Settings → GUI Scale) and nothing overlaps at the smallest window size.
+
+## Editor theme (Obsidian restyle of Flashback's editor)
+
+Open any replay in the editor.
+
+- [ ] Panels, menu bar, popups and dialogs use the dark violet palette; no blue or orange left in standard widgets.
+- [ ] Editor text uses Sora; switching Minecraft's language to Russian/Ukrainian keeps Flashback's Inter (no missing glyphs).
+- [ ] Visuals panel: GUI / World / Overrides / Other are rounded cards with a purple underline under the heading.
+- [ ] Every Visuals option is a pill toggle (purple = on); clicking anywhere on the row flips it and the game updates.
+- [ ] Turn on Override FOV: the "+" button appears next to the label and is clickable (adds an FOV keyframe); the FOV slider fits inside the card.
+- [ ] Override Fog / Fog Colour / Time / Camera Shake / Roll sliders and the Weather / Sizing / Aspect dropdowns fit inside their cards.
+- [ ] Timeline: ruler ticks and lines are muted; playhead is purple; drag-select box, export range and zoom bar handles are purple.
+- [ ] Clicking the game view shows a purple focus outline.
+- [ ] Preferences → UI scale: changing it keeps spacing proportional (no squashed or huge padding).
+- [ ] Every button has a visible fill before hovering, including in popups (click a player: Look At, Spectate, Copy UUID, Set Audio Source); text fields, checkbox boxes and dropdowns are visible too.
+- [ ] Replay browser: search box, Edit, Delete, Load replay file…, Flashback options and Back all have a visible fill.
+- [ ] Other windows (Player List, Movement, Render Filter, Export) look consistent and still work.
