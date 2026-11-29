@@ -22,6 +22,21 @@ public record TrackHeaderLayout(float padX, float padY, float framePadX, float f
         return new TrackHeaderLayout(padX, padY, framePadX, framePadY, rowHeight, rowHeight + padY * 2);
     }
 
+    /**
+     * Flashback sizes the track list as one row per track plus one row for the old "Add Element" line. That line now
+     * lives in this header, which is taller, so swap the row for the header height (otherwise the list can overflow
+     * without Flashback showing a scrollbar).
+     */
+    public float adjustTrackListHeight(float flashbackHeight, float rowHeightWithSpacing) {
+        return flashbackHeight - rowHeightWithSpacing + this.height;
+    }
+
+    /** New scroll position after a mouse wheel step, clamped to the scroll range. */
+    public static float wheelScroll(float scrollY, float scrollMaxY, float wheel, float rowHeightWithSpacing) {
+        float next = scrollY - wheel * rowHeightWithSpacing * 2;
+        return Math.max(0, Math.min(scrollMaxY, next));
+    }
+
     /** Left edge of the "+" button, given the track column's left edge and width. */
     public float plusX(float columnX, float columnWidth) {
         return columnX + columnWidth - this.padX - this.rowHeight;

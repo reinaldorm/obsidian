@@ -5,6 +5,7 @@ import dev.obsidian.ui.Palette;
 import dev.obsidian.ui.TrackHeaderLayout;
 import imgui.moulberry90.ImDrawList;
 import imgui.moulberry90.ImGui;
+import imgui.moulberry90.flag.ImGuiPopupFlags;
 
 import static dev.obsidian.ui.ImColors.abgr;
 
@@ -46,6 +47,25 @@ public final class TimelineHeader {
         ImGui.pushClipRect(ImGui.getWindowPosX(), headerTop + layout.height(), right,
             headerTop + ImGui.getWindowHeight(), true);
         clipPushed = true;
+        scrollWithWheel();
+    }
+
+    /** Height of one track row, as Flashback spaces them. */
+    public static float rowHeightWithSpacing() {
+        return ImGui.getTextLineHeightWithSpacing() + ImGui.getStyle().getItemSpacingY();
+    }
+
+    // Flashback disables wheel scrolling in the track list (over keyframes the wheel zooms). Over the names column,
+    // where the wheel does nothing in Flashback, scroll the track list instead.
+    private static void scrollWithWheel() {
+        float wheel = ReplayUI.getIO().getMouseWheel();
+        if (wheel == 0 || !ImGui.isWindowHovered() || ImGui.isPopupOpen("", ImGuiPopupFlags.AnyPopup)) {
+            return;
+        }
+        if (ImGui.getMousePosX() >= columnX + columnWidth) {
+            return;
+        }
+        ImGui.setScrollY(TrackHeaderLayout.wheelScroll(ImGui.getScrollY(), ImGui.getScrollMaxY(), wheel, rowHeightWithSpacing()));
     }
 
     /**
