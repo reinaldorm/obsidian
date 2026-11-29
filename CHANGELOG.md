@@ -14,5 +14,6 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 - `scripts/ui-screenshot.sh` to screenshot UI from a headless dev client (Linux); `SCREEN=editor` records a test replay and screenshots the editor; `TRACKS`, `TAB` and `XDO` add test tracks, pick a tab and script mouse input.
 
 ### Fixed
+- Timeline track list could not scroll when tracks only slightly overflowed: Flashback still sized the list for the old "Add Element" row instead of the taller pinned header, so no scrollbar appeared. The mouse wheel over the track names now scrolls the list too (over keyframes it still zooms).
 - Bundled font license was ignored by Minecraft (resource names must be lower case); renamed to `sora-ofl.txt`.
 - `runClient` crashed on startup (`ClassNotFoundException: BobbyConfig`): Loom dropped Flashback's bundled libraries (mixinconstraints, mixinsquared, lattice) from the dev client. They are now extracted from the Flashback jar and added to the dev runtime only.

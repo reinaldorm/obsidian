@@ -32,6 +32,13 @@ public abstract class MixinTimelineLayout {
         GraphEditorWindow.setTimelineDockId(ImGui.getWindowDockID());
     }
 
+    // Lets Flashback show the track scrollbar whenever the tracks plus the (taller) header overflow.
+    @ModifyVariable(method = "renderInner", at = @At("STORE"), name = "totalTrackHeight")
+    private static float obsidian$countHeader(float totalTrackHeight) {
+        TimelineHeader.beginFrame();
+        return TimelineHeader.layout().adjustTrackListHeight(totalTrackHeight, TimelineHeader.rowHeightWithSpacing());
+    }
+
     @ModifyVariable(method = "renderInner", at = @At("STORE"), name = "contentY")
     private static float obsidian$makeRoomForHeader(float contentY) {
         return contentY + TimelineHeader.beginFrame();
