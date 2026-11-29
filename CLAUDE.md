@@ -36,8 +36,10 @@ Read-only clone at `../flashback-upstream` (branch `1.21`, HEAD = 0.39.9). Use i
 All UI work follows [`docs/design.md`](docs/design.md) (palette, spacing, components, wording). Obsidian
 restyles Flashback's whole editor to this guide, not just its own windows. Layout comes from the screenshots
 in `docs/design/reference/`; colors come only from the guide's obsidian purple/dark palette (never the
-reference's red). Read it before building or changing any UI. Screenshot new UI
-(xvfb + `runClient`) and compare against the reference before opening the PR.
+reference's red). Read it before building or changing any UI. Screenshot new UI with
+`scripts/ui-screenshot.sh <out.png> [down-presses] [WxH] [gui-scale]` (uses `DevHooks`, xvfb, xdotool,
+ImageMagick) at GUI scale 2 and 3, and compare against the reference before opening the PR. Draw with
+`client.ui.UiDraw` (rounded shapes, Space Grotesk faces) and colors from `ui.Palette`.
 
 ## Workflow
 

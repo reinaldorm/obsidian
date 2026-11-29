@@ -9,3 +9,22 @@ Claude Code can build and unit-test, but cannot play the game. Run these with `.
 - [ ] Record a short clip, open it in Flashback's editor, scrub the timeline.
 - [ ] Export a few seconds of video; file plays.
 - [ ] No new warnings/errors from `obsidian` in `run/logs/latest.log`.
+
+## Replay browser (redesigned "Select Replay" screen)
+
+Open it from the title screen's Flashback replay button (and from the editor's menu: File → open replay list).
+
+- [ ] The new purple/dark browser opens instead of Flashback's old list; no vanilla dirt/blur background.
+- [ ] Replays show thumbnail, name, world, length and date; folders show first with their replay count.
+- [ ] Click selects a replay; the right panel shows thumbnail, name, world and Details (recorded, length, size, version, file).
+- [ ] Double-click or Enter opens the replay in the editor. "Open replay" button does the same.
+- [ ] Typing filters by name, world or file name; Backspace / Ctrl+Backspace edit; Esc clears the search, a second Esc goes back.
+- [ ] Up/Down/Page Up/Page Down move the selection and keep it in view; mouse wheel scrolls.
+- [ ] "Sort: …" cycles Date → Name → World → Length → Size; the arrow flips the direction; the choice is remembered next time (shared with Flashback's setting).
+- [ ] A replay from another Minecraft version is dimmed, says "Different Minecraft version", shows a tooltip, and "Can't open" is disabled.
+- [ ] Edit opens Flashback's edit screen and returns to the browser; renamed replay shows its new name.
+- [ ] Delete (button or Delete key) asks to confirm; confirming removes the file and the row.
+- [ ] Double-clicking a folder opens it; its title shows the folder name; Back returns to the parent list.
+- [ ] Empty replay folder shows "No replays yet" with a "Load replay file…" button.
+- [ ] "Load replay file…" and "Flashback options" open Flashback's file picker / settings.
+- [ ] Text is sharp at GUI scale 2, 3 and 4 (Options → Video Settings → GUI Scale) and nothing overlaps at the smallest window size.

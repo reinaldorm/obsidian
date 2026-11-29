@@ -23,6 +23,10 @@ Install Flashback separately from Modrinth. Obsidian does not include it.
 
 Requires Java 21.
 
+## Credits
+
+UI font: [Space Grotesk](https://github.com/floriankarsten/space-grotesk) by Florian Karsten, licensed under the SIL Open Font License 1.1 (see `src/main/resources/assets/obsidian/font/SpaceGrotesk-OFL.txt`).
+
 ## Status
 
 Early development. See [CHANGELOG.md](CHANGELOG.md).

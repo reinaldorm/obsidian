@@ -31,6 +31,7 @@ Volcanic-glass near-blacks with a cold violet tint, one crying-obsidian purple a
 | `bg.raised.hover` | `#342844` | Hover on raised elements, scrollbar thumb |
 | `line.grid` | `#2C2438` | Timeline gridlines, subtle separators |
 | `accent` | `#7C3AED` | Active tab, toggle on, selected track, primary button, active tool |
+| `accent.hover` | `#8B52F0` | Hover on accent-filled buttons |
 | `accent.dim` | `#4C2A85` | Playhead line, accent at rest on dark backgrounds |
 | `toggle.off` | `#3F3452` | Toggle track when off |
 | `text.primary` | `#F1EEF7` | Headings, labels on accent, toggle knob, icons |
