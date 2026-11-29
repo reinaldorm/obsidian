@@ -29,6 +29,8 @@ Volcanic-glass near-blacks with a cold violet tint, one crying-obsidian purple a
 | `bg.surface` | `#19141F` | Panels, windows, menu bar, timeline, input fields |
 | `bg.raised` | `#251D30` | Section cards, inactive tabs, scrollbar track |
 | `bg.raised.hover` | `#342844` | Hover on raised elements, scrollbar thumb |
+| `control` | `#3D3053` | Buttons, text fields, checkboxes, dropdowns at rest (one step above every surface) |
+| `control.hover` | `#4A3B62` | Same controls when hovered |
 | `line.grid` | `#2C2438` | Timeline gridlines, subtle separators |
 | `line.strong` | `#3D3350` | Structural dividers that must stay visible (timeline track divider, ruler baseline) |
 | `accent` | `#7C3AED` | Active tab, toggle on, selected track, primary button, active tool |
@@ -90,13 +92,15 @@ per row, no descriptions inline (use a tooltip on hover if needed).
 `text.primary`.
 
 **Primary button.** `accent` fill, `text.primary` label, 4 px radius (e.g. "Export"). Only one primary
-button visible per area. **Secondary action**: plain `text.body` label, no fill (e.g. "Exit").
+button visible per area. **Secondary button**: `control` fill, `text.body` label, `control.hover` on hover
+(e.g. "Edit", "Back", "Look At"). Every clickable control has a visible fill at rest, whatever its label says;
+nothing clickable is styled as plain text.
 
 **Tool button (toolbar).** Icon only, transparent at rest; when active, `accent` filled rounded square
 behind a `text.primary` icon. Tooltip on hover names the action.
 
-**Text field.** `bg.surface` fill (one step lighter than `bg.toolbar`), `text.muted` placeholder ending in
-"…", no border.
+**Text field.** `control` fill, `text.muted` placeholder ending in "…", no border. Checkbox frames and
+dropdowns use the same `control` fill.
 
 **Timeline.**
 - Toolbar strip on `bg.toolbar`: transport and tool icons left, view controls right.
@@ -151,6 +155,8 @@ behind a `text.primary` icon. Tooltip on hover names the action.
 
 - Use the accent for anything that isn't on / selected / active / primary.
 - Add outlines or borders around cards, tabs or fields.
+- Leave a clickable control without a visible fill at rest, or give a control the same color as the surface
+  it sits on (panels, cards and popups all differ from `control`).
 - Use gradients, shadows, glow, or blur.
 - Use all-caps labels, eyebrow labels, or `→` on buttons.
 - Copy the reference product's name, logo, icons, assets or its red palette.

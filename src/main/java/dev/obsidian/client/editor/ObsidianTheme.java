@@ -54,12 +54,13 @@ public final class ObsidianTheme {
         s.setColor(ImGuiCol.TitleBgActive, abgr(Palette.BG_TOOLBAR));
         s.setColor(ImGuiCol.TitleBgCollapsed, abgr(Palette.BG_TOOLBAR));
 
-        s.setColor(ImGuiCol.FrameBg, abgr(Palette.BG_RAISED));
-        s.setColor(ImGuiCol.FrameBgHovered, abgr(Palette.BG_RAISED_HOVER));
-        s.setColor(ImGuiCol.FrameBgActive, abgr(Palette.BG_RAISED_HOVER));
+        // Controls use their own step so they stay visible on panels, cards and popups alike.
+        s.setColor(ImGuiCol.FrameBg, abgr(Palette.CONTROL));
+        s.setColor(ImGuiCol.FrameBgHovered, abgr(Palette.CONTROL_HOVER));
+        s.setColor(ImGuiCol.FrameBgActive, abgr(Palette.CONTROL_HOVER));
 
-        s.setColor(ImGuiCol.Button, abgr(Palette.BG_RAISED));
-        s.setColor(ImGuiCol.ButtonHovered, abgr(Palette.BG_RAISED_HOVER));
+        s.setColor(ImGuiCol.Button, abgr(Palette.CONTROL));
+        s.setColor(ImGuiCol.ButtonHovered, abgr(Palette.CONTROL_HOVER));
         s.setColor(ImGuiCol.ButtonActive, abgr(Palette.ACCENT_DIM));
 
         s.setColor(ImGuiCol.CheckMark, abgr(Palette.ACCENT));

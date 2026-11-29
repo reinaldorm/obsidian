@@ -8,7 +8,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 - Project scaffold: Fabric 1.21.1 build against Flashback 0.39.9, smoke-test mixin into Flashback's client init, JUnit 5 tests, GitHub Actions build.
 - Redesigned replay browser replacing Flashback's "Select Replay" screen: Obsidian purple/dark theme, thumbnails, details panel, live search, sort by date/name/world/length/size, keyboard navigation, folders, clear empty and incompatible-version states.
 - Bundled Sora font (SIL Open Font License) for Obsidian UI, rasterized per GUI scale.
-- Obsidian theme for the whole Flashback editor: obsidian palette and rounded shapes for every ImGui panel, menu, popup, tab and control; Sora as the editor font (Inter kept for Cyrillic, Greek and Vietnamese); Visuals panel as section cards with pill toggles; timeline accents, ruler, playhead and viewport focus outline recolored.
+- Obsidian theme for the whole Flashback editor: obsidian palette and rounded shapes for every ImGui panel, menu, popup, tab and control; Sora as the editor font (Inter kept for Cyrillic, Greek and Vietnamese); Visuals panel as section cards with pill toggles; timeline accents, ruler, playhead and viewport focus outline recolored. Buttons, text fields, checkboxes and dropdowns get a dedicated `control` fill so they read as clickable on panels, cards and popups (editor and replay browser).
 - `scripts/ui-screenshot.sh` to screenshot UI from a headless dev client (Linux); `SCREEN=editor` records a test replay and screenshots the editor.
 
 ### Fixed

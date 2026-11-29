@@ -228,7 +228,7 @@ public class ReplayBrowserScreen extends Screen {
 
         float searchW = Math.max(90, Math.min(170, right - titleEnd - 60));
         float sx = right - searchW;
-        UiDraw.roundRect(g, sx, y, searchW, h, 4, Palette.BG_RAISED);
+        UiDraw.roundRect(g, sx, y, searchW, h, 4, Palette.CONTROL);
         int textY = (int) y + 5;
         if (this.search.isEmpty()) {
             UiDraw.text(g, UiDraw.body("Search replays…"), (int) sx + 9, textY, Palette.TEXT_MUTED);
@@ -529,7 +529,7 @@ public class ReplayBrowserScreen extends Screen {
                 text = Palette.TEXT_PRIMARY;
             }
             case FIELD -> {
-                fill = hovered ? Palette.BG_RAISED_HOVER : Palette.BG_RAISED;
+                fill = hovered ? Palette.CONTROL_HOVER : Palette.CONTROL;
                 text = Palette.TEXT_BODY;
             }
             case DISABLED -> {
@@ -537,7 +537,7 @@ public class ReplayBrowserScreen extends Screen {
                 text = Palette.TEXT_MUTED;
             }
             default -> {
-                fill = hovered ? Palette.BG_RAISED : 0;
+                fill = hovered ? Palette.CONTROL_HOVER : Palette.CONTROL;
                 text = hovered ? Palette.TEXT_PRIMARY : Palette.TEXT_BODY;
             }
         }

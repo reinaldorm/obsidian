@@ -42,4 +42,6 @@ Open any replay in the editor.
 - [ ] Timeline: ruler ticks and lines are muted; playhead is purple; drag-select box, export range and zoom bar handles are purple.
 - [ ] Clicking the game view shows a purple focus outline.
 - [ ] Preferences → UI scale: changing it keeps spacing proportional (no squashed or huge padding).
+- [ ] Every button has a visible fill before hovering, including in popups (click a player: Look At, Spectate, Copy UUID, Set Audio Source); text fields, checkbox boxes and dropdowns are visible too.
+- [ ] Replay browser: search box, Edit, Delete, Load replay file…, Flashback options and Back all have a visible fill.
 - [ ] Other windows (Player List, Movement, Render Filter, Export) look consistent and still work.
