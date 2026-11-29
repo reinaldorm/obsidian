@@ -19,6 +19,37 @@ repositories {
     }
 }
 
+// Flashback ships helper libraries (mixinconstraints, mixinsquared, lattice) as nested jars.
+// Loom drops the nested-jar list when it remaps mod dependencies, so without this the dev client
+// never loads them: mixinconstraints is missing, Flashback's compat mixins for absent mods
+// (e.g. Bobby) apply anyway, and runClient crashes. We extract them from the Flashback jar the
+// build already downloads and add them to the dev runtime only. They are never bundled or committed.
+configurations {
+    flashbackRaw {
+        transitive = false
+    }
+}
+
+dependencies {
+    flashbackRaw "maven.modrinth:flashback:${project.flashback_version}"
+}
+
+def extractFlashbackNestedJars() {
+    def outDir = layout.buildDirectory.dir("flashback-nested/${project.flashback_version}").get().asFile
+    if (!outDir.isDirectory() || !outDir.listFiles().any { it.name.endsWith('.jar') }) {
+        def flashbackJar = configurations.flashbackRaw.singleFile
+        copy {
+            from(zipTree(flashbackJar)) {
+                include 'META-INF/jars/*.jar'
+                eachFile { it.path = it.name }
+            }
+            includeEmptyDirs = false
+            into outDir
+        }
+    }
+    return outDir
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()
@@ -28,6 +59,8 @@ dependencies {
     // Flashback: compiled against, present in the dev client, never bundled or redistributed.
     modCompileOnly "maven.modrinth:flashback:${project.flashback_version}"
     modLocalRuntime "maven.modrinth:flashback:${project.flashback_version}"
+    // Flashback's bundled libraries, dev client only (see extractFlashbackNestedJars below).
+    modLocalRuntime fileTree(dir: extractFlashbackNestedJars(), include: '*.jar')
 
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
