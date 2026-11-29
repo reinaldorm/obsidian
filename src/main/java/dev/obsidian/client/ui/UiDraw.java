@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Drawing helpers for Obsidian's vanilla-rendered screens: anti-aliased rounded rectangles drawn in
- * physical pixels (crisp at any GUI scale) and text in the bundled Space Grotesk faces.
+ * physical pixels (crisp at any GUI scale) and text in the bundled Sora faces.
  */
 public final class UiDraw {
 

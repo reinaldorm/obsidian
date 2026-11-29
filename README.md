@@ -25,7 +25,7 @@ Requires Java 21.
 
 ## Credits
 
-UI font: [Space Grotesk](https://github.com/floriankarsten/space-grotesk) by Florian Karsten, licensed under the SIL Open Font License 1.1 (see `src/main/resources/assets/obsidian/font/SpaceGrotesk-OFL.txt`).
+UI font: [Sora](https://github.com/sora-xor/sora-font) by the Sora Project Authors, licensed under the SIL Open Font License 1.1 (see `src/main/resources/assets/obsidian/font/Sora-OFL.txt`).
 
 ## Status
 

@@ -39,7 +39,7 @@ in `docs/design/reference/`; colors come only from the guide's obsidian purple/d
 reference's red). Read it before building or changing any UI. Screenshot new UI with
 `scripts/ui-screenshot.sh <out.png> [down-presses] [WxH] [gui-scale]` (uses `DevHooks`, xvfb, xdotool,
 ImageMagick) at GUI scale 2 and 3, and compare against the reference before opening the PR. Draw with
-`client.ui.UiDraw` (rounded shapes, Space Grotesk faces) and colors from `ui.Palette`.
+`client.ui.UiDraw` (rounded shapes, Sora font faces) and colors from `ui.Palette`.
 
 ## Workflow
 

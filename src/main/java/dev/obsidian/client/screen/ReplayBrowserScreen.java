@@ -76,6 +76,7 @@ public class ReplayBrowserScreen extends Screen {
     private final TextInput search = new TextInput(64);
     private final Map<String, FaviconTexture> thumbnails = new HashMap<>();
     private final List<UiButton> buttons = new ArrayList<>();
+    private UiButton sortDirection;
 
     private CompletableFuture<List<ReplayItem<ReplayScanner.Entry>>> pending;
     private double scroll;
@@ -198,6 +199,7 @@ public class ReplayBrowserScreen extends Screen {
         for (UiButton button : this.buttons) {
             this.renderButton(g, button, mouseX, mouseY);
         }
+        this.drawSortArrow(g, this.sortDirection, this.model.descending());
         this.renderRowTooltip(g, mouseX, mouseY);
     }
 
@@ -215,8 +217,8 @@ public class ReplayBrowserScreen extends Screen {
         float h = 18;
         float y = (HEADER_H - h) / 2f;
 
-        MutableComponent arrow = UiDraw.body(this.model.descending() ? "↓" : "↑");
-        this.buttons.add(new UiButton(right - h, y, h, h, arrow, ButtonKind.FIELD, this::toggleSortDirection));
+        this.sortDirection = new UiButton(right - h, y, h, h, UiDraw.body(""), ButtonKind.FIELD, this::toggleSortDirection);
+        this.buttons.add(this.sortDirection);
         right -= h + 4;
 
         MutableComponent sortLabel = UiDraw.body("Sort: " + this.model.sortMode().label());
@@ -501,6 +503,20 @@ public class ReplayBrowserScreen extends Screen {
             return "Recorded on another Minecraft version.";
         }
         return "Double-click or press Enter to open.";
+    }
+
+    /** Arrow drawn as shapes (Sora has no arrow glyph): stem plus a triangular head, pointing down or up. */
+    private void drawSortArrow(GuiGraphics g, UiButton b, boolean down) {
+        float cx = b.x() + b.w() / 2f;
+        float top = b.y() + 4.5f;
+        float bottom = b.y() + b.h() - 4.5f;
+        UiDraw.roundRect(g, cx - 0.6f, top + (down ? 0 : 2), 1.2f, bottom - top - 2, 0.6f, Palette.TEXT_BODY);
+        int steps = 4;
+        for (int i = 0; i < steps; i++) {
+            float half = 0.6f + i * 0.9f;
+            float rowY = down ? bottom - 1 - i * 0.9f : top + i * 0.9f;
+            UiDraw.roundRect(g, cx - half, rowY, half * 2, 1.0f, 0, Palette.TEXT_BODY);
+        }
     }
 
     private void renderButton(GuiGraphics g, UiButton b, int mouseX, int mouseY) {
