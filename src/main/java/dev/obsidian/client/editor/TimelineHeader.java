@@ -29,6 +29,11 @@ public final class TimelineHeader {
         return layout;
     }
 
+    /** Screen Y of the header's top edge (top of the track list's scroll area) this frame. */
+    public static float headerTop() {
+        return headerTop;
+    }
+
     /** Recomputes the layout for this frame; returns the height the track list must be pushed down by. */
     public static float beginFrame() {
         layout = TrackHeaderLayout.of(ReplayUI.getUiScale(), ImGui.getFontSize());

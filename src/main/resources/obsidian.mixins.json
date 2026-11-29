@@ -9,6 +9,7 @@
     "flashback.MixinReplayUI",
     "flashback.MixinReplayUIDefaults",
     "flashback.MixinTimelineLayout",
+    "flashback.MixinTimelineMasterKeyframes",
     "flashback.MixinTimelineWindow",
     "flashback.MixinVisualsWindow",
     "flashback.SelectReplayScreenAccessor"

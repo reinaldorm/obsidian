@@ -41,7 +41,7 @@ import java.util.stream.Stream;
  *       If that replay doesn't exist yet, create a test world, record a few seconds, save it and quit; the next
  *       launch then opens it.</li>
  *   <li>{@code OBSIDIAN_DEV_TRACKS=n}: in editor mode, add {@code n} test FOV tracks with keyframes.</li>
- *   <li>{@code OBSIDIAN_DEV_TAB=graph}: in editor mode, select the Graph Editor tab.</li>
+ *   <li>{@code OBSIDIAN_DEV_TAB=graph|timeline}: in editor mode, select that tab.</li>
  *   <li>{@code OBSIDIAN_DEV_DOWN=n}: press the down arrow {@code n} times once the replay browser has loaded.</li>
  * </ul>
  */
@@ -157,8 +157,11 @@ public final class DevHooks {
             case OPENING -> {
                 if (Flashback.isInReplay() && client.screen == null && ticks > 40) {
                     addTestTracks(parseInt(System.getenv("OBSIDIAN_DEV_TRACKS")));
-                    if ("graph".equals(System.getenv("OBSIDIAN_DEV_TAB"))) {
+                    String tab = System.getenv("OBSIDIAN_DEV_TAB");
+                    if ("graph".equals(tab)) {
                         GraphEditorWindow.requestFocus();
+                    } else if ("timeline".equals(tab)) {
+                        GraphEditorWindow.requestTimelineFocus();
                     }
                     ObsidianClient.LOGGER.info("Dev hook: editor opened");
                     phase = Phase.DONE;
@@ -180,8 +183,12 @@ public final class DevHooks {
             for (int i = 0; i < count; i++) {
                 KeyframeTrack track = new KeyframeTrack(FOVKeyframeType.INSTANCE);
                 track.customName = "Test track " + (i + 1);
-                track.keyframesByTick.put(5 + i * 7, new FOVKeyframe(60 + i));
-                track.keyframesByTick.put(60 + i * 9, new FOVKeyframe(80 - i));
+                // Shared ticks (20 on every track, 60 on every other one) exercise master keyframes.
+                track.keyframesByTick.put(20, new FOVKeyframe(60 + i));
+                if (i % 2 == 0) {
+                    track.keyframesByTick.put(60, new FOVKeyframe(70));
+                }
+                track.keyframesByTick.put(90 + i * 6, new FOVKeyframe(80 - i));
                 scene.keyframeTracks.add(track);
             }
             state.markDirty();
