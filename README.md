@@ -1,0 +1,28 @@
+# Obsidian - Flashback Addon
+
+A client-side Fabric addon that adds extra cinematic tools to [Flashback](https://modrinth.com/mod/flashback).
+
+## Requirements
+
+| | Version |
+|---|---|
+| Minecraft | 1.21.1 |
+| Fabric Loader | 0.16+ |
+| Fabric API | any for 1.21.1 |
+| Flashback | 0.39.9 (exact) |
+
+Install Flashback separately from Modrinth. Obsidian does not include it.
+
+## Building
+
+```
+./gradlew build        # jar in build/libs/
+./gradlew test         # unit tests only
+./gradlew runClient    # dev client with Flashback loaded
+```
+
+Requires Java 21.
+
+## Status
+
+Early development. See [CHANGELOG.md](CHANGELOG.md).

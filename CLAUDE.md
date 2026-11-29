@@ -1,0 +1,44 @@
+# Obsidian - Flashback Addon
+
+Client-side Fabric addon that extends the Flashback replay mod via mixins. Mostly written by Claude Code; the user reviews PRs and tests in-game.
+
+## Targets (change only deliberately, all together)
+
+- Minecraft 1.21.1, Fabric Loader 0.16.12, Fabric API 0.115.4+1.21.1, Java 21
+- Flashback **0.39.9 exactly** (`flashback_version` in `gradle.properties`, Modrinth Maven)
+- Mojang official mappings (same as Flashback)
+
+## Commands
+
+- `./gradlew build` — compile, test, produce `build/libs/obsidian-<ver>+mc1.21.1.jar`
+- `./gradlew test` — JUnit 5 unit tests (no game)
+- `./gradlew runClient` — dev client with Flashback; the user runs this for in-game checks
+
+On Windows use `.\gradlew.bat`.
+
+## Flashback source reference
+
+Read-only clone at `../flashback-upstream` (branch `1.21`, HEAD = 0.39.9). Use it to find classes/methods to hook.
+
+**License rule:** Flashback is "All rights reserved, do not redistribute". Never copy Flashback source into this repo, never commit its jar, never shade it. Write original code that calls or mixes into it.
+
+## Architecture rules
+
+- `dev.obsidian` — pure logic (math, curves, data models). No Minecraft/Flashback imports where avoidable, so it is unit-testable.
+- `dev.obsidian.mixin.flashback` — mixins into Flashback classes. Always `@Mixin(value = X.class, remap = false)`. Keep them thin: delegate to logic classes.
+- `dev.obsidian.mixin` (root) — mixins into Minecraft classes (normal remapping).
+- Mixin method names prefixed `obsidian$` to avoid clashes.
+- New keyframe types: register through Flashback's public `KeyframeRegistry.register(...)` before adding mixins.
+- Prefer injecting at stable points (method HEAD/TAIL, return) over `@Redirect`/`@Overwrite`; those break other mods and Flashback updates.
+
+## Workflow
+
+- One feature per branch (`feat/...`, `fix/...`) and PR; `main` must always build.
+- Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `build:`).
+- Every feature: unit tests for its logic, a section in `docs/manual-test.md`, an entry under `[Unreleased]` in `CHANGELOG.md`.
+- A change is not "done" until `./gradlew build` passes. Say plainly what was not verified in-game.
+
+## Planned features (ported from an earlier discarded fork)
+
+1. FOV curve editor — detached Bezier graph editor with easing presets.
+2. Channel Camera — independent X/Y/Z/yaw/pitch/roll keyframe tracks layered over existing camera tracks. Hooks deep into `MinecraftKeyframeHandler`, `EditorState`, `TimelineWindow`, `CameraPath`; design carefully.

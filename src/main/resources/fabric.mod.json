@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "obsidian",
+  "version": "${version}",
+  "name": "Obsidian - Flashback Addon",
+  "description": "Extra cinematic tools for Flashback.",
+  "authors": [],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.obsidian.ObsidianClient"
+    ]
+  },
+  "mixins": [
+    "obsidian.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "flashback": "${flashback_version}"
+  }
+}
