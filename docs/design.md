@@ -1,0 +1,152 @@
+# Obsidian UI style guide
+
+All Obsidian UI follows this guide, **including Flashback's own editor**: Obsidian restyles the whole
+Flashback editor (menu bar, side panels, timeline, popups) so everything reads as one app.
+
+Layout and component shapes come from the reference screenshots in [`design/reference/`](design/reference/)
+(a third-party replay editor the user picked). We borrow its **layout and shapes only**. Its red-brown
+palette is replaced by Obsidian's own purple/dark palette below, and we never use its name, logo, icons or
+other assets.
+
+Flashback's editor is drawn with Dear ImGui, so every value below maps onto `ImGuiStyle` colors/vars or
+`ImDrawList` calls. Values marked *(verify)* are estimates and get confirmed the first time they're built.
+
+![Palette preview](design/palette-preview.png)
+
+## Look in one sentence
+
+Volcanic-glass near-blacks with a cold violet tint, one crying-obsidian purple accent used only for
+"on / active / primary", soft rounded shapes, and calm, compact rows of label-left / control-right settings.
+
+## Colors
+
+![Swatches](design/palette-swatches.png)
+
+| Token | Hex | Used for |
+|---|---|---|
+| `bg.base` | `#0E0B14` | Outermost background, behind panels |
+| `bg.toolbar` | `#120E19` | Timeline toolbar strip, divider lines between areas |
+| `bg.surface` | `#19141F` | Panels, windows, menu bar, timeline, input fields |
+| `bg.raised` | `#251D30` | Section cards, inactive tabs, scrollbar track |
+| `bg.raised.hover` | `#342844` | Hover on raised elements, scrollbar thumb |
+| `line.grid` | `#2C2438` | Timeline gridlines, subtle separators |
+| `accent` | `#7C3AED` | Active tab, toggle on, selected track, primary button, active tool |
+| `accent.dim` | `#4C2A85` | Playhead line, accent at rest on dark backgrounds |
+| `toggle.off` | `#3F3452` | Toggle track when off |
+| `text.primary` | `#F1EEF7` | Headings, labels on accent, toggle knob, icons |
+| `text.body` | `#CBC3D8` | Setting labels, normal text |
+| `text.muted` | `#8D84A1` | Placeholders ("Search elements…"), status bar, empty-state text |
+
+Contrast (WCAG): `text.primary` on `accent` 4.97:1, `text.body` on `bg.raised` 9.5:1,
+`text.muted` on `bg.surface` 5.1:1 and on `bg.raised` 4.6:1. Keep any new pair at 4.5:1 or above for text.
+
+Rules:
+- **Accent means state.** Purple marks only what is on, selected, active or the primary action. Never use
+  it for decoration or large fills beyond a single selected row.
+- **No red anywhere** except a destructive-action confirmation, if one is ever needed.
+- No gradients, no drop shadows, no glow. Surfaces stay violet-tinted near-blacks, never neutral grey or
+  pure black (the black around the game viewport is the letterbox, not a UI color).
+- Errors use `text.primary` on `bg.raised` with a clear message; there is no separate warning palette.
+
+## Shape and spacing *(verify against first build; screenshots are at 75% UI scale)*
+
+| Token | Value | Notes |
+|---|---|---|
+| Corner radius, cards / windows | 6 px | Section cards, panels |
+| Corner radius, buttons / tabs | 4 px | Tabs, tool buttons, Export button |
+| Corner radius, toggles | full (pill) | |
+| Card gap | 6 px | Vertical space between section cards |
+| Card padding | 10 px horizontal, 8 px vertical | |
+| Row height | 28 px | One setting per row |
+| Tab gap | 6 px | |
+| Border width | 0 | Separation comes from surface color steps, not outlines |
+
+## Typography
+
+- One family: a geometric sans close to **Space Grotesk** *(verify the exact face; Space Grotesk is
+  OFL-licensed, so it can be bundled)*. Loading a custom font into Flashback's ImGui context is untested;
+  until it is, use ImGui's default font with the sizes and weights below.
+- Sizes: section heading ≈ 1.15× body, bold; body/labels 1×; status bar and empty states ≈ 0.85×.
+- Labels for settings, tabs and section headings use **Title Case** short nouns ("Rule of Thirds",
+  "Override FOV"), matching the reference. Sentences (hints, empty states, errors) use sentence case.
+- No all-caps labels, no eyebrow text above headings.
+
+## Components
+
+**Tabs.** Row of small filled pills at the top of a panel. Active: `accent` fill, `text.primary`.
+Inactive: `bg.raised` fill, `text.body`. No underline, no border.
+
+**Section card.** Collapsible block on `bg.raised`. Header: bold heading text on the left with a short
+2 px `accent` underline the width of the word, chevron (▼ open / ▶ closed) on the right. Body: setting rows.
+
+**Setting row.** Label left in `text.body`, control right-aligned to the card's padding edge. One setting
+per row, no descriptions inline (use a tooltip on hover if needed).
+
+**Toggle.** Pill switch. On: `accent` track, knob right. Off: `toggle.off` track, knob left. Knob is
+`text.primary`.
+
+**Primary button.** `accent` fill, `text.primary` label, 4 px radius (e.g. "Export"). Only one primary
+button visible per area. **Secondary action**: plain `text.body` label, no fill (e.g. "Exit").
+
+**Tool button (toolbar).** Icon only, transparent at rest; when active, `accent` filled rounded square
+behind a `text.primary` icon. Tooltip on hover names the action.
+
+**Text field.** `bg.surface` fill (one step lighter than `bg.toolbar`), `text.muted` placeholder ending in
+"…", no border.
+
+**Timeline.**
+- Toolbar strip on `bg.toolbar`: transport and tool icons left, view controls right.
+- Track list on the left: selected track is a full `accent` row with an eye toggle on the left and
+  keyframe navigation (◁ ◇ ▷) on the right.
+- Ruler with time labels in `text.muted`, gridlines in `line.grid`.
+- Playhead: thin `accent.dim` line with an `accent` marker at the ruler.
+
+**Status bar.** Bottom strip on `bg.surface`. Left: a one-line contextual hint in `text.muted`
+("Camera 1 track: click to select or drag its name to reorder."). Right: small metrics.
+
+**Empty state.** One centered sentence in `text.muted` that says what to do next
+("Select or add a keyframe to edit its properties."). No icon, no illustration.
+
+**Scrollbar.** Thin, `bg.raised` track with `bg.raised.hover` thumb, inside the panel's right edge.
+
+## Layout
+
+```
+┌ menu bar ─────────────────────────────────────────────── [Export]  Exit ┐
+│ ┌ viewport ─────────────────────────────┐ ┌ side panel ───────────────┐ │
+│ │                                       │ │ [Tab] [Tab] [Tab]          │ │
+│ │                                       │ │ ┌ Section ─────────── ▼ ┐  │ │
+│ │                                       │ │ │ Label          (toggle)│  │ │
+│ │                                       │ │ └────────────────────────┘ │ │
+│ └───────────────────────────────────────┘ └────────────────────────────┘ │
+│ ▶ ⟲ 00:00:00.00 1x [tools]                         [view controls] 100%  │
+│ Search…  [+] │ 0.00s   0.50s   1.00s   1.50s …                          │
+│ ▌Track 1 ◁◇▷ │ │                                                        │
+│ hint text                                                   metrics     │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+- Everything is left-aligned except controls in setting rows (right) and empty states (centered).
+- Flashback's existing windows are restyled to these tokens, and Obsidian's own windows (for example the
+  FOV curve editor) use the same surfaces, cards and rows, so it all reads as one app.
+- Restyling Flashback happens through a theme applied at Flashback's ImGui style setup (one thin mixin
+  delegating to a theme class), not by patching each window.
+
+## Writing
+
+- Name things by what the user does or sees: "Override FOV", not "fovOverrideEnabled".
+- Buttons say exactly what happens ("Add keyframe", "Reset curve"), and the result uses the same verb.
+- Empty and error states tell the user what to do next, in one sentence.
+
+## Don't
+
+- Use the accent for anything that isn't on / selected / active / primary.
+- Add outlines or borders around cards, tabs or fields.
+- Use gradients, shadows, glow, or blur.
+- Use all-caps labels, eyebrow labels, or `→` on buttons.
+- Copy the reference product's name, logo, icons, assets or its red palette.
+- Use red, or any color outside the palette table.
+
+## Changing this guide
+
+Update this file in its own small PR (`docs: ...`), and add new reference images to `design/reference/`.
