@@ -31,6 +31,7 @@ Volcanic-glass near-blacks with a cold violet tint, one crying-obsidian purple a
 | `bg.raised.hover` | `#342844` | Hover on raised elements, scrollbar thumb |
 | `line.grid` | `#2C2438` | Timeline gridlines, subtle separators |
 | `accent` | `#7C3AED` | Active tab, toggle on, selected track, primary button, active tool |
+| `accent.hover` | `#8B52F0` | Hover on accent-filled buttons |
 | `accent.dim` | `#4C2A85` | Playhead line, accent at rest on dark backgrounds |
 | `toggle.off` | `#3F3452` | Toggle track when off |
 | `text.primary` | `#F1EEF7` | Headings, labels on accent, toggle knob, icons |
@@ -63,9 +64,11 @@ Rules:
 
 ## Typography
 
-- One family: a geometric sans close to **Space Grotesk** *(verify the exact face; Space Grotesk is
-  OFL-licensed, so it can be bundled)*. Loading a custom font into Flashback's ImGui context is untested;
-  until it is, use ImGui's default font with the sizes and weights below.
+- One family: **Sora** (Regular 400 and Bold 700), SIL Open Font License, bundled in
+  `assets/obsidian/font/`. Chosen for Obsidian specifically; do not use the reference product's font
+  (Space Grotesk). Vanilla-rendered screens use it through `UiDraw` (one variant per GUI scale, body 9 px,
+  title 13 px). Loading it into Flashback's ImGui context is untested; until it is, ImGui windows use
+  ImGui's default font with the sizes and weights below.
 - Sizes: section heading ≈ 1.15× body, bold; body/labels 1×; status bar and empty states ≈ 0.85×.
 - Labels for settings, tabs and section headings use **Title Case** short nouns ("Rule of Thirds",
   "Override FOV"), matching the reference. Sentences (hints, empty states, errors) use sentence case.
