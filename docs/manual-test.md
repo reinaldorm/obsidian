@@ -82,3 +82,11 @@ Add a few tracks (e.g. Camera, FOV, Time of day) with keyframes, some on the sam
 - PR A (curve math) and PR B (curves on keyframes) have no editor UI yet; PR C (graph editor) adds the interactive checks.
 - PR B regression check: open an existing project made before this change; every track plays, scrubs and exports exactly as before (no keyframe has a custom curve yet, so nothing should change).
 - PR B runtime self-test (Linux dev only): `SCREEN=editor CURVE_TEST=1 XDO="sleep 45" scripts/ui-screenshot.sh out.png`, then run again without the sleep; every `CURVE-TEST` line in `run/logs/latest.log` must say PASS.
+
+## Timeline clipboard
+
+- [ ] Select keyframes on several tracks (e.g. click a master), Ctrl+C, move the playhead, Ctrl+V: they paste at the playhead.
+- [ ] One Ctrl+Z removes the whole paste (all tracks); Ctrl+Y brings it all back.
+- [ ] Ctrl+X on a selection removes it and puts it on the clipboard; Ctrl+V pastes it back at the playhead; one Ctrl+Z restores a cut.
+- [ ] Ctrl+X with nothing selected does nothing; Ctrl+X while typing in a text field (e.g. a track name) doesn't touch keyframes.
+- [ ] Pasting into a single track still works and is one undo step, as before.

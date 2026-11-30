@@ -5,6 +5,9 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "MixinMinecraft",
+    "flashback.EditorSceneAccessor",
+    "flashback.EditorSceneHistoryAccessor",
+    "flashback.MixinEditorScene",
     "flashback.MixinFlashback",
     "flashback.MixinKeyframe",
     "flashback.MixinKeyframeCopy",
@@ -13,6 +16,7 @@
     "flashback.MixinKeyframeTypeAdapter",
     "flashback.MixinReplayUI",
     "flashback.MixinReplayUIDefaults",
+    "flashback.MixinTimelineClipboard",
     "flashback.MixinTimelineLayout",
     "flashback.MixinTimelineMasterKeyframes",
     "flashback.MixinTimelineWindow",
