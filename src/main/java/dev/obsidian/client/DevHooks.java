@@ -42,6 +42,7 @@ import java.util.stream.Stream;
  *       launch then opens it.</li>
  *   <li>{@code OBSIDIAN_DEV_TRACKS=n}: in editor mode, add {@code n} test FOV tracks with keyframes.</li>
  *   <li>{@code OBSIDIAN_DEV_TAB=graph|timeline}: in editor mode, select that tab.</li>
+ *   <li>{@code OBSIDIAN_DEV_CURVE_TEST=1}: in editor mode, run {@link DevCurveSelfTest} (logs CURVE-TEST lines).</li>
  *   <li>{@code OBSIDIAN_DEV_DOWN=n}: press the down arrow {@code n} times once the replay browser has loaded.</li>
  * </ul>
  */
@@ -157,6 +158,9 @@ public final class DevHooks {
             case OPENING -> {
                 if (Flashback.isInReplay() && client.screen == null && ticks > 40) {
                     addTestTracks(parseInt(System.getenv("OBSIDIAN_DEV_TRACKS")));
+                    if ("1".equals(System.getenv("OBSIDIAN_DEV_CURVE_TEST"))) {
+                        DevCurveSelfTest.run();
+                    }
                     String tab = System.getenv("OBSIDIAN_DEV_TAB");
                     if ("graph".equals(tab)) {
                         GraphEditorWindow.requestFocus();
