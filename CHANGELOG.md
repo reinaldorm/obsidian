@@ -13,9 +13,11 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 - Timeline tabs: the timeline area now hosts tabs next to "Timeline"; a placeholder "Graph Editor" tab is the first (groundwork for curve/graph editors).
 - Master keyframes: a purple "M" handle in the timeline header above every tick that has keyframes (on any track, including disabled/hidden ones). Click selects every keyframe at that tick, drag moves them all, right-click offers Delete all / Copy all (with icons). Muted grey-violet until selected or hovered; no tooltip. Masters are derived live from the keyframes, so they follow drags and split or merge automatically (moving only some keyframes off a tick keeps the old master and creates a new one). Uses Flashback's own selection, drag, undo, delete and copy.
 - Custom curves groundwork (PR A of `docs/curves-plan.md`): cubic Bezier timing-curve math with a robust time solver, validation, encoding, drawing points, Flashback-preset fallback shape, and 17 easing presets (linear, CSS ease, sine/cubic/quint/expo/back in, out and in-out). Not visible in-game yet.
+- Ctrl+X (Cmd+X on macOS) cuts the selected timeline keyframes: copies them to the clipboard and deletes them in one undo step.
 - `scripts/ui-screenshot.sh` to screenshot UI from a headless dev client (Linux); `SCREEN=editor` records a test replay and screenshots the editor; `TRACKS`, `TAB` and `XDO` add test tracks, pick a tab and script mouse input.
 
 ### Fixed
+- Pasting keyframes into several tracks needed one Ctrl+Z per track; a paste is now a single undo step ("Pasted N keyframe(s)").
 - Clicking the empty strip above the keyframes (next to the scene dropdown) was treated as a click on the first track; that strip now belongs to master keyframes.
 - Timeline track list could not scroll when tracks only slightly overflowed: Flashback still sized the list for the old "Add Element" row instead of the taller pinned header, so no scrollbar appeared. The mouse wheel over the track names now scrolls the list too (over keyframes it still zooms).
 - Bundled font license was ignored by Minecraft (resource names must be lower case); renamed to `sora-ofl.txt`.
