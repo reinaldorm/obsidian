@@ -71,6 +71,7 @@ public abstract class MixinReplayUI {
     private static short[] obsidian$addIcons(ImFontGlyphRangesBuilder builder, Operation<short[]> original) {
         builder.addChar(MasterKeyframeOverlay.ICON_COPY.charAt(0));
         builder.addChar(MasterKeyframeOverlay.ICON_DELETE.charAt(0));
+        builder.addChar(dev.obsidian.client.editor.GraphEditorWindow.ICON_RESET.charAt(0));
         return original.call(builder);
     }
 }

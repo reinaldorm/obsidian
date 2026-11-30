@@ -60,4 +60,33 @@ class CurveGraphViewTest {
         assertEquals(EasePreset.SINE_IN_OUT.curve(), StartingCurve.fromSides("HERMITE", "LINEAR"));
         assertEquals(CubicBezierEase.LINEAR, StartingCurve.fromSides("HOLD", "HOLD"));
     }
+
+    @Test
+    void headroomLeavesRoomToOvershoot() {
+        CurveGraphView view = CurveGraphView.fitWithHeadroom(0, 0, 300, 200, CubicBezierEase.LINEAR);
+        assertEquals(-CurveGraphView.HEADROOM, view.minY(), 1e-9);
+        assertEquals(1 + CurveGraphView.HEADROOM, view.maxY(), 1e-9);
+        CurveGraphView back = CurveGraphView.fitWithHeadroom(0, 0, 300, 200, EasePreset.BACK_IN_OUT.curve());
+        assertTrue(back.minY() < -0.6 && back.maxY() > 1.6); // still grows for curves beyond the headroom
+    }
+
+    @Test
+    void dragMovesProportionallyAndShiftIsFiner() {
+        CurveGraphView view = CurveGraphView.fitWithHeadroom(0, 0, 300, 170, CubicBezierEase.LINEAR);
+        double[] normal = view.dragged(0.5, 0.5, 30, -34, 1);
+        double[] fine = view.dragged(0.5, 0.5, 30, -34, 0.25);
+        // Moving the mouse up raises the value; fine mode moves a quarter as far.
+        assertTrue(normal[1] > 0.5);
+        assertEquals((normal[0] - 0.5) * 0.25, fine[0] - 0.5, 1e-9);
+        assertEquals((normal[1] - 0.5) * 0.25, fine[1] - 0.5, 1e-9);
+        // Same pixel distance as the mapping itself.
+        assertEquals(view.curveY(view.screenY(0.5) - 34), normal[1], 1e-6);
+    }
+
+    @Test
+    void splitStaysUsable() {
+        assertEquals(0.3f, CurveGraphView.clampSplit(0.1f));
+        assertEquals(0.85f, CurveGraphView.clampSplit(0.99f));
+        assertEquals(0.6f, CurveGraphView.clampSplit(0.6f));
+    }
 }

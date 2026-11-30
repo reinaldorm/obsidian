@@ -84,14 +84,14 @@ Add a few tracks (e.g. Camera, FOV, Time of day) with keyframes, some on the sam
 
 ### Graph editor (PR C)
 
-- [ ] Select a keyframe that has a next keyframe, open the Graph Editor tab: it shows "Segment curve", the track and ticks, and Flashback's current preset as a dashed curve with grey handles.
-- [ ] Switching to the Graph Editor tab keeps the timeline selection.
-- [ ] Click a preset (e.g. Back Out): the curve updates, the button turns purple, the values fill in; playing the replay shows the new motion (overshoot for Back).
-- [ ] Drag a handle: the curve and the viewport update live; one Ctrl+Z (inside the Graph Editor) undoes the whole drag, Ctrl+Y redoes it.
-- [ ] Edit x1/y1/x2/y2 by dragging the number fields: same live update and one undo step.
-- [ ] Select several keyframes (or click a master): the panel says "N segments selected" and edits apply to all of them.
-- [ ] "Use Flashback preset" removes the custom curve; the dashed Flashback curve comes back.
-- [ ] Time of day or Speed track with an overshooting curve shows the warning.
+- [ ] Select a keyframe that has a next keyframe, open the Graph Editor tab (the timeline selection is kept): Flashback's current preset shows as a dashed curve with grey handles; the strip under the graph says "Flashback preset".
+- [ ] Click a preset tile (e.g. Back out): the curve updates, the tile turns purple, the strip shows the four values and a reset icon; playing the replay shows the new motion.
+- [ ] Drag a handle: it stays under the cursor (also above 100% / below 0%), the viewport updates live; Shift gives finer movement; one Ctrl+Z (inside the Graph Editor) undoes the whole drag, Ctrl+Y redoes it.
+- [ ] After releasing a handle the graph doesn't rescale or jump.
+- [ ] Drag the divider between graph and presets: the graph resizes (between ~30% and 85% of the width); preset tiles reflow.
+- [ ] Select several keyframes (or click a master): the strip says "N segments" and edits apply to all of them.
+- [ ] The reset icon (tooltip "Use the Flashback preset again") removes the custom curve.
+- [ ] Time of day or Speed track with an overshooting curve shows the warning icon with an explanation on hover.
 - [ ] Timeline: keyframes with a custom curve show a small curve preview to their right.
 - [ ] Right-click a keyframe: "Edit curve" opens the Graph Editor; with a custom curve the popup says so; choosing a different Type there removes the custom curve.
 - [ ] Empty states: nothing selected / last keyframe on a track / non-blending keyframes (e.g. audio) each show a clear message.

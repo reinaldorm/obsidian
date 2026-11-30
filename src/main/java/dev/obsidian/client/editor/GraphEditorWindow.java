@@ -10,34 +10,62 @@ import dev.obsidian.curve.StartingCurve;
 import dev.obsidian.ui.Palette;
 import imgui.moulberry90.ImDrawList;
 import imgui.moulberry90.ImGui;
-import imgui.moulberry90.flag.ImGuiCol;
 import imgui.moulberry90.flag.ImGuiCond;
+import imgui.moulberry90.flag.ImGuiFocusedFlags;
+import imgui.moulberry90.flag.ImGuiMouseCursor;
 import imgui.moulberry90.flag.ImGuiStyleVar;
 import imgui.moulberry90.flag.ImGuiWindowFlags;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.function.DoubleUnaryOperator;
 
 import static dev.obsidian.ui.ImColors.abgr;
 
 /**
  * "Graph Editor" tab docked next to Flashback's Timeline: edits the timing curve of the selected keyframes' outgoing
- * segments (PR C of {@code docs/curves-plan.md}). Left: the curve with two draggable handles and a preview dot.
- * Right: presets, exact values, reset, and an overshoot warning for time-of-day and speed tracks.
+ * segments (PR C of {@code docs/curves-plan.md}). Left: the curve with two draggable handles (Shift = fine) and a
+ * slim strip with the values and a reset; right of a draggable divider: preset curve tiles.
  */
 public final class GraphEditorWindow {
 
     public static final String TITLE = "Graph Editor###ObsidianGraphEditor";
 
+    /** Material Icons Round "replay" glyph (added to Flashback's icon font by Obsidian). */
+    public static final String ICON_RESET = "";
+
+    /** Presets shown as tiles: linear plus the "in" and "out" variants (in-out comes later, done differently). */
+    private static final EasePreset[] TILE_PRESETS = {
+        EasePreset.LINEAR,
+        EasePreset.SINE_IN, EasePreset.SINE_OUT,
+        EasePreset.CUBIC_IN, EasePreset.CUBIC_OUT,
+        EasePreset.QUINT_IN, EasePreset.QUINT_OUT,
+        EasePreset.EXPO_IN, EasePreset.EXPO_OUT,
+        EasePreset.BACK_IN, EasePreset.BACK_OUT,
+    };
+
     private static int timelineDockId;
     private static boolean focusRequested;
     private static boolean timelineFocusRequested;
 
-    // Drag session (a handle or a number field); the whole session is one undo step.
-    private static String dragSource;
+    /** Fraction of the editor width taken by the graph (the rest holds the presets); dragged with the divider. */
+    private static float split = 0.6f;
+
+    // Handle drag session; the whole drag is one undo step, on a view that stays frozen for the drag.
+    private static int dragHandle;
     private static CubicBezierEase dragCurve;
+    private static double dragStartX;
+    private static double dragStartY;
+    private static float dragMouseX;
+    private static float dragMouseY;
     private static boolean dragMoved;
     private static CurveGraphView frozenView;
+
+    // The graph's vertical range only grows while the same segments are edited, so it never jumps after a drag;
+    // it resets when the selection changes or a preset/reset is applied.
+    private static CurveGraphView stickyView;
+    private static String stickyKey;
 
     private GraphEditorWindow() {
     }
@@ -75,21 +103,21 @@ public final class GraphEditorWindow {
         if (visible) {
             handleShortcuts();
             drawEditor();
-        } else if (dragSource != null) {
-            endSession(); // tab hidden mid-drag: keep what was dragged
+        } else if (dragHandle != 0) {
+            endDrag(); // tab hidden mid-drag: keep what was dragged
         }
         ImGui.end();
     }
 
     /** Ctrl+Z / Ctrl+Y (Cmd on macOS) while this tab is focused; Flashback only listens while the Timeline is drawn. */
     private static void handleShortcuts() {
-        if (dragSource != null || !ImGui.isWindowFocused(imgui.moulberry90.flag.ImGuiFocusedFlags.RootAndChildWindows)
+        if (dragHandle != 0 || !ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows)
             || ReplayUI.getIO().getWantTextInput() || !ReplayUI.isCtrlOrCmdDown()) {
             return;
         }
-        if (ImGui.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_Z, false)) {
+        if (ImGui.isKeyPressed(GLFW.GLFW_KEY_Z, false)) {
             CurveEditing.undo();
-        } else if (ImGui.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_Y, false)) {
+        } else if (ImGui.isKeyPressed(GLFW.GLFW_KEY_Y, false)) {
             CurveEditing.redo();
         }
     }
@@ -103,25 +131,29 @@ public final class GraphEditorWindow {
         float windowX = ImGui.getWindowPosX();
         float windowW = ImGui.getWindowWidth();
         float windowH = ImGui.getWindowPosY() + ImGui.getWindowHeight() - top;
-        float minPanelW = Math.min(300 * s, windowW * 0.45f);
-        float gx = windowX + pad;
-        float gy = top + pad;
-        float gh = windowH - pad * 2;
-        // Keep the graph from getting much wider than tall, so curve shapes read correctly; the panel takes the rest.
-        float gw = Math.min(windowW - minPanelW - pad * 3, gh * 2.2f);
-        float panelW = Math.min(640 * s, windowW - gw - pad * 3);
-        if (gw < 60 * s || gh < 60 * s) {
+        float innerW = windowW - pad * 2;
+        float innerH = windowH - pad * 2;
+        if (innerW < 120 * s || innerH < 80 * s) {
             return;
         }
 
+        float dividerW = 8 * s;
+        float gx = windowX + pad;
+        float gy = top + pad;
+        float gw = innerW * split - dividerW / 2f;
+        float stripH = ImGui.getFrameHeight();
+        float gh = innerH - stripH - 6 * s;
+        float presetsX = gx + gw + dividerW;
+        float presetsW = windowX + windowW - pad - presetsX;
+
         ImDrawList draw = ImGui.getWindowDrawList();
         draw.addRectFilled(gx, gy, gx + gw, gy + gh, abgr(Palette.BG_BASE), 6 * s);
-        float panelX = gx + gw + pad;
+        divider(draw, gx + gw, gy, dividerW, innerH, windowX + pad, innerW, s);
 
         CurveEditing.Selection selection = CurveEditing.selection();
         if (selection.isEmpty()) {
-            if (dragSource != null) {
-                endSession();
+            if (dragHandle != 0) {
+                endDrag();
             }
             String message = selection.selectedKeyframes() == 0
                 ? "Select a keyframe in the Timeline to edit the curve to its next keyframe."
@@ -129,7 +161,7 @@ public final class GraphEditorWindow {
                     ? "These keyframes don't blend between values, so they have no curve."
                     : "Select a keyframe that has another keyframe after it on its track.";
             centeredText(draw, message, gx + gw / 2f, gy + gh / 2f, Palette.TEXT_MUTED);
-            emptyPanel(panelX, gy, panelW, gh);
+            presetTiles(presetsX, gy, presetsW, innerH, List.of(), null);
             return;
         }
 
@@ -139,10 +171,16 @@ public final class GraphEditorWindow {
         CubicBezierEase starting = StartingCurve.fromSides(primary.startRightSide(), primary.endLeftSide());
 
         float inset = 14 * s;
-        CurveGraphView view = CurveGraphView.fit(gx + inset, gy + inset, gw - inset * 2, gh - inset * 2, custom);
-        if (frozenView != null) {
-            view = view.including(frozenView);
+        String key = primary.trackIndex() + ":" + primary.tick() + ":" + targets.size();
+        CurveGraphView fitted = CurveGraphView.fitWithHeadroom(gx + inset, gy + inset, gw - inset * 2, gh - inset * 2, custom);
+        if (!key.equals(stickyKey) || stickyView == null) {
+            stickyKey = key;
+            stickyView = fitted;
+        } else {
+            // Same segments: keep the larger range, but follow the current rectangle (resizes, divider).
+            stickyView = fitted.including(stickyView);
         }
+        CurveGraphView view = frozenView != null ? frozenView : stickyView;
 
         draw.pushClipRect(gx, gy, gx + gw, gy + gh, true);
         drawGrid(draw, view, gx, gy, gw, gh, s);
@@ -153,19 +191,33 @@ public final class GraphEditorWindow {
         } else {
             shown = flashbackCurve(primary);
             drawCurve(draw, view, shown, Palette.TEXT_MUTED, 1.6f * s, true);
-        }
-        drawPreview(draw, view, shown, s);
-        draw.popClipRect();
-
-        drawHandles(draw, view, custom != null ? custom : starting, custom == null, targets, s);
-        if (custom == null) {
             String note = isSpline(primary.startRightSide()) || isSpline(primary.endLeftSide())
-                ? "Flashback " + primary.presetName() + " (spline, shown approximately)"
+                ? "Flashback " + primary.presetName() + " (approximate)"
                 : "Flashback " + primary.presetName();
             draw.addText(gx + gw - ImGui.calcTextSize(note).x - 10 * s, gy + 8 * s, abgr(Palette.TEXT_MUTED), note);
         }
+        drawPreview(draw, view, shown, s);
+        draw.popClipRect();
+        drawHandles(draw, view, custom != null ? custom : starting, custom == null, targets, s);
 
-        panel(panelX, gy, panelW, gh, targets, custom);
+        strip(gx, gy + gh + 6 * s, gw, stripH, targets, custom, s);
+        presetTiles(presetsX, gy, presetsW, innerH, targets, custom);
+    }
+
+    /** Draggable divider between the graph and the presets. */
+    private static void divider(ImDrawList draw, float x, float y, float w, float h, float areaX, float areaW, float s) {
+        ImGui.setCursorScreenPos(x, y);
+        ImGui.invisibleButton("##obsidianCurveDivider", w, h);
+        boolean hot = ImGui.isItemHovered() || ImGui.isItemActive();
+        if (hot) {
+            ImGui.setMouseCursor(ImGuiMouseCursor.ResizeEW);
+        }
+        if (ImGui.isItemActive()) {
+            split = CurveGraphView.clampSplit((ImGui.getMousePosX() - areaX) / areaW);
+        }
+        float cx = x + w / 2f;
+        draw.addRectFilled(cx - 1 * s, y + h * 0.35f, cx + 1 * s, y + h * 0.65f,
+            abgr(hot ? Palette.ACCENT : Palette.LINE_GRID_STRONG), s);
     }
 
     // ------------------------------------------------------------------ graph
@@ -174,8 +226,7 @@ public final class GraphEditorWindow {
         int minor = abgr(Palette.LINE_GRID);
         int strong = abgr(Palette.LINE_GRID_STRONG);
         for (int i = 0; i <= 4; i++) {
-            double x = i / 4.0;
-            float sx = view.screenX(x);
+            float sx = view.screenX(i / 4.0);
             draw.addLine(sx, gy, sx, gy + gh, i == 0 || i == 4 ? strong : minor);
         }
         double start = Math.ceil(view.minY() * 4) / 4;
@@ -208,19 +259,16 @@ public final class GraphEditorWindow {
     private static void drawPreview(ImDrawList draw, CurveGraphView view, DoubleUnaryOperator curve, float s) {
         double cycle = ImGui.getTime() % 2.2;
         double t = Math.min(1, cycle / 1.6); // move for 1.6 s, rest at the end for 0.6 s
-        double y = curve.applyAsDouble(t);
         float x = view.screenX(t);
-        float sy = view.screenY(y);
-        // Guide from the dot to the value axis, plus a dot on the axis: how far between the two keyframe values.
+        float y = view.screenY(curve.applyAsDouble(t));
         float axisX = view.screenX(1) + 10 * s;
-        draw.addLine(x, sy, axisX, sy, abgr(Palette.ACCENT, 0x60), Math.max(1, s));
-        draw.addCircleFilled(axisX, sy, 3.5f * s, abgr(Palette.ACCENT_HOVER), 16);
-        draw.addCircleFilled(x, sy, 4.5f * s, abgr(Palette.ACCENT_HOVER), 16);
+        draw.addLine(x, y, axisX, y, abgr(Palette.ACCENT, 0x60), Math.max(1, s));
+        draw.addCircleFilled(axisX, y, 3.5f * s, abgr(Palette.ACCENT_HOVER), 16);
+        draw.addCircleFilled(x, y, 4.5f * s, abgr(Palette.ACCENT_HOVER), 16);
     }
 
     private static void drawHandles(ImDrawList draw, CurveGraphView view, CubicBezierEase curve, boolean ghost,
                                     List<CurveEditing.Target> targets, float s) {
-        float r = 6 * s;
         int lineColor = abgr(Palette.TEXT_MUTED, ghost ? 0x70 : 0xFF);
         float ax0 = view.screenX(0);
         float ay0 = view.screenY(0);
@@ -234,26 +282,51 @@ public final class GraphEditorWindow {
         draw.addLine(ax1, ay1, h2x, h2y, lineColor, Math.max(1, s));
         draw.addCircleFilled(ax0, ay0, 3.5f * s, abgr(Palette.TEXT_BODY), 16);
         draw.addCircleFilled(ax1, ay1, 3.5f * s, abgr(Palette.TEXT_BODY), 16);
-
-        handle(draw, view, curve, 1, h1x, h1y, r, ghost, targets);
-        handle(draw, view, curve, 2, h2x, h2y, r, ghost, targets);
+        handle(draw, view, curve, 1, h1x, h1y, 6 * s, ghost, targets);
+        handle(draw, view, curve, 2, h2x, h2y, 6 * s, ghost, targets);
     }
 
     private static void handle(ImDrawList draw, CurveGraphView view, CubicBezierEase curve, int index, float hx, float hy,
                                float r, boolean ghost, List<CurveEditing.Target> targets) {
-        String id = "handle" + index;
         ImGui.setCursorScreenPos(hx - r * 1.6f, hy - r * 1.6f);
-        ImGui.invisibleButton("##obsidianCurve" + id, r * 3.2f, r * 3.2f);
+        ImGui.invisibleButton("##obsidianCurveHandle" + index, r * 3.2f, r * 3.2f);
         boolean hovered = ImGui.isItemHovered();
         boolean active = ImGui.isItemActive();
         if (ImGui.isItemActivated()) {
-            beginSession(id, curve, view, targets);
+            dragHandle = index;
+            dragCurve = curve;
+            dragStartX = index == 1 ? curve.x1() : curve.x2();
+            dragStartY = index == 1 ? curve.y1() : curve.y2();
+            dragMouseX = ImGui.getMousePosX();
+            dragMouseY = ImGui.getMousePosY();
+            dragMoved = false;
+            frozenView = view; // the scale must not change under the cursor while dragging
+            CurveEditing.beginDrag(targets);
         }
-        if (active && id.equals(dragSource) && ImGui.isMouseDragging(0, 1)) {
-            updateSession(dragCurve.withHandle(index, view.curveX(ImGui.getMousePosX()), view.curveY(ImGui.getMousePosY())));
+        if (active && dragHandle == index && ImGui.isMouseDragging(0, 1)) {
+            boolean fine = ImGui.isKeyDown(GLFW.GLFW_KEY_LEFT_SHIFT) || ImGui.isKeyDown(GLFW.GLFW_KEY_RIGHT_SHIFT);
+            if (fine != dragFine) {
+                // Re-anchor when Shift changes so the handle doesn't jump.
+                dragStartX = index == 1 ? dragCurve.x1() : dragCurve.x2();
+                dragStartY = index == 1 ? dragCurve.y1() : dragCurve.y2();
+                dragMouseX = ImGui.getMousePosX();
+                dragMouseY = ImGui.getMousePosY();
+                dragFine = fine;
+            }
+            double[] p = frozenView.dragged(dragStartX, dragStartY, ImGui.getMousePosX() - dragMouseX,
+                ImGui.getMousePosY() - dragMouseY, fine ? 0.25 : 1);
+            CubicBezierEase next = dragCurve.withHandle(index, p[0], p[1]);
+            if (!next.equals(dragCurve)) {
+                dragCurve = next;
+                dragMoved = true;
+                CurveEditing.dragTo(next);
+            }
         }
-        if (ImGui.isItemDeactivated() && id.equals(dragSource)) {
-            endSession();
+        if (ImGui.isItemDeactivated() && dragHandle == index) {
+            endDrag();
+        }
+        if (hovered && dragHandle == 0) {
+            ImGui.setTooltip("Drag to shape the curve. Hold Shift for fine control.");
         }
         int fill = ghost && !hovered && !active ? Palette.TEXT_MUTED : Palette.TEXT_PRIMARY;
         draw.addCircleFilled(hx, hy, r, abgr(fill), 20);
@@ -262,195 +335,109 @@ public final class GraphEditorWindow {
         }
     }
 
-    // ------------------------------------------------------------------ panel
+    private static boolean dragFine;
 
-    private static void panel(float x, float y, float w, float h, List<CurveEditing.Target> targets, CubicBezierEase custom) {
-        float s = ReplayUI.getUiScale();
-        if (w >= 520 * s) {
-            // Wide: details on the left, presets on the right, so everything fits without scrolling.
-            float gap = 12 * s;
-            float leftW = (w - gap) * 0.45f;
-            ImGui.setCursorScreenPos(x, y);
-            ImGui.beginChild("##obsidianCurveDetails", leftW, h, false);
-            details(targets, custom);
-            ImGui.endChild();
-            ImGui.setCursorScreenPos(x + leftW + gap, y);
-            ImGui.beginChild("##obsidianCurvePresets", w - leftW - gap, h, false);
-            presets(targets, custom);
-            ImGui.endChild();
-            return;
-        }
-        ImGui.setCursorScreenPos(x, y);
-        ImGui.beginChild("##obsidianCurvePanel", w, h, false);
-        details(targets, custom, true);
-        ImGui.endChild();
+    private static void endDrag() {
+        CurveEditing.endDrag(dragCurve, dragMoved, "Changed curve");
+        dragHandle = 0;
+        dragCurve = null;
+        dragMoved = false;
+        dragFine = false;
+        frozenView = null;
     }
 
-    private static void details(List<CurveEditing.Target> targets, CubicBezierEase custom) {
-        details(targets, custom, false);
-    }
+    // ------------------------------------------------------------------ strip under the graph
 
-    /** Title, status, (optionally the presets,) exact values, reset and warning. */
-    private static void details(List<CurveEditing.Target> targets, CubicBezierEase custom, boolean withPresets) {
+    /** Values (read-only), selection count, overshoot warning and reset, in one line. */
+    private static void strip(float x, float y, float w, float h, List<CurveEditing.Target> targets, CubicBezierEase custom, float s) {
+        ImDrawList draw = ImGui.getWindowDrawList();
+        CubicBezierEase shown = custom != null ? custom : null;
+        float textY = y + (h - ImGui.getFontSize()) / 2f;
+        String values = shown == null ? "Flashback preset"
+            : String.format(Locale.ROOT, "%.2f, %.2f, %.2f, %.2f", shown.x1(), shown.y1(), shown.x2(), shown.y2());
+        draw.addText(x + 4 * s, textY, abgr(shown == null ? Palette.TEXT_MUTED : Palette.TEXT_BODY), values);
 
-        CurveEditing.Target primary = targets.get(0);
-        ImGui.text("Segment curve");
-        if (targets.size() == 1) {
-            ImGui.textDisabled(primary.trackName() + ", tick " + primary.tick() + " to " + primary.nextTick());
-        } else {
-            ImGui.pushStyleColor(ImGuiCol.Text, abgr(Palette.TEXT_MUTED));
-            ImGui.textWrapped(targets.size() + " segments selected, edits apply to all");
-            ImGui.popStyleColor();
-        }
-        ImGui.spacing();
-        if (custom != null) {
-            EasePreset match = EasePreset.match(custom);
-            ImGui.text("Curve: " + (match != null ? match.label() : "Custom"));
-        } else {
-            ImGui.textWrapped("Uses Flashback's " + primary.presetName() + ". Pick a preset or drag a handle to customize.");
-        }
-        ImGui.spacing();
-
-        if (withPresets) {
-            presets(targets, custom);
-            ImGui.spacing();
-        }
-        numbers(targets, custom != null ? custom : StartingCurve.fromSides(primary.startRightSide(), primary.endLeftSide()));
-        ImGui.spacing();
-
+        float right = x + w;
         boolean anyCustom = false;
         boolean sensitive = false;
         for (CurveEditing.Target target : targets) {
             anyCustom |= target.ease() != null;
             sensitive |= target.overshootSensitive();
         }
-        if (anyCustom && ImGui.button("Use Flashback preset", ImGui.getContentRegionAvailX(), 0)) {
-            CurveEditing.apply(targets, null, "Removed custom curve");
+        if (anyCustom) {
+            right -= h;
+            ImGui.setCursorScreenPos(right, y);
+            if (ImGui.button(ICON_RESET + "##obsidianCurveReset", h, h)) {
+                CurveEditing.apply(targets, null, "Removed custom curve");
+                stickyView = null;
+            }
+            if (ImGui.isItemHovered()) {
+                ImGui.setTooltip("Use the Flashback preset again");
+            }
         }
         if (sensitive && custom != null && custom.overshoots()) {
-            ImGui.spacing();
-            ImGui.pushStyleColor(ImGuiCol.Text, abgr(Palette.TEXT_BODY));
-            ImGui.textWrapped("⚠ This curve overshoots: time of day and speed will briefly pass the next keyframe's value.");
-            ImGui.popStyleColor();
+            String warning = "⚠";
+            right -= ImGui.calcTextSize(warning).x + 10 * s;
+            draw.addText(right, textY, abgr(Palette.TEXT_BODY), warning);
+            if (ImGui.isMouseHoveringRect(right - 4 * s, y, right + 16 * s, y + h)) {
+                ImGui.setTooltip("This curve overshoots: time of day and speed will briefly pass the next keyframe's value.");
+            }
+        }
+        if (targets.size() > 1) {
+            String count = targets.size() + " segments";
+            right -= ImGui.calcTextSize(count).x + 10 * s;
+            draw.addText(right, textY, abgr(Palette.TEXT_MUTED), count);
         }
     }
 
-    private static void presets(List<CurveEditing.Target> targets, CubicBezierEase custom) {
-        EasePreset active = custom == null ? null : EasePreset.match(custom);
-        float avail = ImGui.getContentRegionAvailX();
-        float spacing = ImGui.getStyle().getItemSpacingX();
-        float labelW = ImGui.calcTextSize("Quint").x + spacing * 2;
+    // ------------------------------------------------------------------ preset tiles
 
-        presetButton(EasePreset.LINEAR, "Linear", (avail - spacing) / 2f, active, targets);
-        ImGui.sameLine();
-        presetButton(EasePreset.EASE, "Ease", (avail - spacing) / 2f, active, targets);
-
-        float buttonW = (avail - labelW - spacing * 2) / 3f;
-        EasePreset[][] rows = {
-            {EasePreset.SINE_IN, EasePreset.SINE_OUT, EasePreset.SINE_IN_OUT},
-            {EasePreset.CUBIC_IN, EasePreset.CUBIC_OUT, EasePreset.CUBIC_IN_OUT},
-            {EasePreset.QUINT_IN, EasePreset.QUINT_OUT, EasePreset.QUINT_IN_OUT},
-            {EasePreset.EXPO_IN, EasePreset.EXPO_OUT, EasePreset.EXPO_IN_OUT},
-            {EasePreset.BACK_IN, EasePreset.BACK_OUT, EasePreset.BACK_IN_OUT},
-        };
-        String[] names = {"Sine", "Cubic", "Quint", "Expo", "Back"};
-        String[] labels = {"In", "Out", "In-out"};
-        for (int r = 0; r < rows.length; r++) {
-            ImGui.alignTextToFramePadding();
-            ImGui.textDisabled(names[r]);
-            ImGui.sameLine(labelW);
-            for (int c = 0; c < 3; c++) {
-                if (c > 0) {
-                    ImGui.sameLine();
-                }
-                presetButton(rows[r][c], labels[c], buttonW, active, targets);
-            }
-        }
-    }
-
-    private static void presetButton(EasePreset preset, String label, float width, EasePreset active, List<CurveEditing.Target> targets) {
-        boolean selected = preset == active;
-        if (selected) {
-            ImGui.pushStyleColor(ImGuiCol.Button, abgr(Palette.ACCENT));
-            ImGui.pushStyleColor(ImGuiCol.ButtonHovered, abgr(Palette.ACCENT_HOVER));
-        }
-        if (ImGui.button(label + "##preset" + preset.name(), width, 0) && !selected) {
-            CurveEditing.apply(targets, preset.curve(), "Set curve to " + preset.label());
-        }
-        if (selected) {
-            ImGui.popStyleColor(2);
-        }
-    }
-
-    private static void numbers(List<CurveEditing.Target> targets, CubicBezierEase curve) {
-        float avail = ImGui.getContentRegionAvailX();
-        float spacing = ImGui.getStyle().getItemSpacingX();
-        float half = (avail - spacing) / 2f;
-        double[] values = curve.toArray();
-        String[] names = {"x1", "y1", "x2", "y2"};
-        for (int i = 0; i < 4; i++) {
-            if (i % 2 == 1) {
-                ImGui.sameLine();
-            }
-            float[] value = {(float) values[i]};
-            boolean isX = i % 2 == 0;
-            ImGui.setNextItemWidth(half - ImGui.calcTextSize("y2").x - ImGui.getStyle().getItemInnerSpacingX() - 6 * ReplayUI.getUiScale());
-            String id = "field" + i;
-            boolean changed = ImGui.dragFloat(names[i] + "##obsidianCurve" + id, value, 0.005f,
-                isX ? 0f : (float) -CubicBezierEase.MAX_ABS_Y, isX ? 1f : (float) CubicBezierEase.MAX_ABS_Y, "%.2f");
-            if (ImGui.isItemActivated()) {
-                beginSession(id, curve, null, targets);
-            }
-            if (changed && id.equals(dragSource)) {
-                double[] next = dragCurve.toArray();
-                next[i] = value[0];
-                int handle = i < 2 ? 1 : 2;
-                updateSession(dragCurve.withHandle(handle, next[handle == 1 ? 0 : 2], next[handle == 1 ? 1 : 3]));
-            }
-            if (ImGui.isItemDeactivated() && id.equals(dragSource)) {
-                endSession();
-            }
-        }
-    }
-
-    private static void emptyPanel(float x, float y, float w, float h) {
+    /** Presets as tiles that draw their actual curve, like a curve library. */
+    private static void presetTiles(float x, float y, float w, float h, List<CurveEditing.Target> targets, CubicBezierEase custom) {
+        float s = ReplayUI.getUiScale();
         ImGui.setCursorScreenPos(x, y);
-        ImGui.beginChild("##obsidianCurvePanel", w, h, false);
-        ImGui.text("Segment curve");
-        ImGui.spacing();
-        ImGui.textWrapped("Shapes how the motion speeds up and slows down between a keyframe and the next one.");
-        ImGui.spacing();
-        ImGui.pushStyleColor(ImGuiCol.Text, abgr(Palette.TEXT_MUTED));
-        ImGui.textWrapped("Tip: right-click a keyframe and choose Edit curve.");
-        ImGui.popStyleColor();
-        ImGui.endChild();
-    }
+        ImGui.beginChild("##obsidianCurvePresets", w, h, false);
+        EasePreset active = custom == null ? null : EasePreset.match(custom);
+        float spacing = 8 * s;
+        float labelH = ImGui.getFontSize() + 4 * s;
+        float minTile = 64 * s;
+        float avail = ImGui.getContentRegionAvailX();
+        int columns = Math.max(1, (int) ((avail + spacing) / (minTile + spacing)));
+        float tile = (avail - spacing * (columns - 1)) / columns;
+        boolean enabled = !targets.isEmpty();
 
-    // ------------------------------------------------------------------ drag sessions
-
-    private static void beginSession(String source, CubicBezierEase start, CurveGraphView view, List<CurveEditing.Target> targets) {
-        dragSource = source;
-        dragCurve = start;
-        dragMoved = false;
-        frozenView = view;
-        CurveEditing.beginDrag(targets);
-    }
-
-    private static void updateSession(CubicBezierEase curve) {
-        if (curve.equals(dragCurve)) {
-            return;
+        ImDrawList draw = ImGui.getWindowDrawList();
+        float startX = ImGui.getCursorScreenPosX();
+        float rowY = ImGui.getCursorScreenPosY();
+        for (int i = 0; i < TILE_PRESETS.length; i++) {
+            int col = i % columns;
+            if (i > 0 && col == 0) {
+                rowY += tile + labelH + spacing;
+            }
+            float tx = startX + col * (tile + spacing);
+            EasePreset preset = TILE_PRESETS[i];
+            ImGui.setCursorScreenPos(tx, rowY);
+            boolean clicked = ImGui.invisibleButton("##obsidianPreset" + preset.name(), tile, tile + labelH);
+            boolean hovered = ImGui.isItemHovered() && enabled;
+            boolean selected = preset == active;
+            int bg = selected ? Palette.ACCENT_DIM : hovered ? Palette.CONTROL_HOVER : Palette.CONTROL;
+            draw.addRectFilled(tx, rowY, tx + tile, rowY + tile, abgr(bg, enabled ? 0xFF : 0x80), 5 * s);
+            float m = tile * 0.16f;
+            CurveGraphView view = CurveGraphView.fit(tx + m, rowY + m, tile - m * 2, tile - m * 2, preset.curve());
+            drawCurve(draw, view, preset.curve()::apply, selected || hovered ? Palette.TEXT_PRIMARY : Palette.TEXT_BODY,
+                Math.max(1.5f, 1.8f * s), false);
+            String label = preset.label();
+            float lw = ImGui.calcTextSize(label).x;
+            draw.addText(tx + (tile - lw) / 2f, rowY + tile + 2 * s, abgr(selected ? Palette.TEXT_PRIMARY : Palette.TEXT_MUTED), label);
+            if (clicked && enabled && !selected) {
+                CurveEditing.apply(targets, preset.curve(), "Set curve to " + preset.label());
+                stickyView = null;
+            }
         }
-        dragCurve = curve;
-        dragMoved = true;
-        CurveEditing.dragTo(curve);
-    }
-
-    private static void endSession() {
-        CurveEditing.endDrag(dragCurve, dragMoved, "Changed curve");
-        dragSource = null;
-        dragCurve = null;
-        dragMoved = false;
-        frozenView = null;
+        // Reserve the grid's height so the child can scroll on a short timeline.
+        ImGui.setCursorScreenPos(startX, rowY + tile + labelH);
+        ImGui.dummy(0, 0);
+        ImGui.endChild();
     }
 
     // ------------------------------------------------------------------ helpers
