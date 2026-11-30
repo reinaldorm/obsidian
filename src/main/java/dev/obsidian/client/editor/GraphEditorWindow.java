@@ -7,8 +7,13 @@ import com.moulberry.flashback.state.EditorState;
 import com.moulberry.flashback.state.EditorStateManager;
 import dev.obsidian.client.curve.CurveEditing;
 import dev.obsidian.client.graph.ValueChannels;
+import dev.obsidian.client.graph.ValueEditing;
 import dev.obsidian.client.graph.ValueGraphData;
+import dev.obsidian.curve.CubicBezierEase;
+import dev.obsidian.curve.StartingCurve;
+import dev.obsidian.graph.GraphEdit;
 import dev.obsidian.graph.GridSteps;
+import dev.obsidian.graph.SegmentHandles;
 import dev.obsidian.graph.ValueGraphView;
 import dev.obsidian.graph.ValueRange;
 import dev.obsidian.ui.Palette;
@@ -18,21 +23,35 @@ import imgui.moulberry90.flag.ImGuiCond;
 import imgui.moulberry90.flag.ImGuiFocusedFlags;
 import imgui.moulberry90.flag.ImGuiStyleVar;
 import imgui.moulberry90.flag.ImGuiWindowFlags;
+import imgui.moulberry90.type.ImDouble;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 import static dev.obsidian.ui.ImColors.abgr;
 
 /**
- * "Graph Editor" tab next to the Timeline (PR D of {@code docs/curves-plan.md}): an After Effects-style value graph.
- * It plots the actual values over time (camera X/Y/Z/yaw/pitch/roll, FOV, time of day, speed, ...) of every track
- * with a selected keyframe, sampled exactly as playback evaluates them, on the Timeline's zoom range with its
- * playhead. Left: the channel list (click to show or hide, Ctrl-click to show only one, values at the playhead).
- * The wheel zooms time like the Timeline (Shift pans); the ruler scrubs the playhead. Read-only in this version.
+ * "Graph Editor" tab next to the Timeline ({@code docs/curves-plan.md}, PRs D and E): an After Effects-style value
+ * graph. It plots the actual values over time (camera X/Y/Z/yaw/pitch/roll, FOV, time of day, speed, ...) of every
+ * track with a selected keyframe, sampled exactly as playback evaluates them, on the Timeline's zoom range with its
+ * playhead.
+ *
+ * <p>Editing: click a keyframe point to select it (Shift adds, drag on empty space box-selects), drag selected points
+ * up or down to change their values (Shift = fine), or type a value in the strip below the graph. Selected points on
+ * blending tracks show tangent handles: dragging one reshapes that segment's timing curve (shared by all channels
+ * of the track, the same curve the Curve Editor edits). Every drag is one undo step.
+ *
+ * <p>Left: the channel list (click to show or hide, Ctrl-click to show only one, values at the playhead). The wheel
+ * zooms time like the Timeline (Shift pans); the ruler scrubs the playhead.
  */
 public final class GraphEditorWindow {
 
@@ -40,10 +59,53 @@ public final class GraphEditorWindow {
 
     private static final Set<String> HIDDEN = new HashSet<>();
     private static boolean normalize = true;
-
     private static boolean focusRequested;
+
     private static boolean scrubbing;
     private static int scrubTick;
+
+    /** A keyframe point of one channel, selected in the graph. */
+    private record PointKey(int trackIndex, int tick, String channel) {
+    }
+
+    private static final Set<PointKey> SELECTED = new LinkedHashSet<>();
+
+    private enum Mode { NONE, POINTS, HANDLE, BOX }
+
+    private static Mode mode = Mode.NONE;
+    private static boolean dragMoved;
+    private static ValueGraphView frozenView;
+    private static Map<String, ValueRange> frozenRanges = Map.of();
+    private static float pointerX;
+    private static float pointerY;
+    private static float pressX;
+    private static float pressY;
+
+    // Point drag: start values; the accumulated movement (in fine-adjusted pixels) is added to each.
+    private record DragPoint(ValueEditing.KeyRef key, ValueChannels.Channel channel, double start, ValueRange range) {
+    }
+
+    private static List<DragPoint> dragPoints = List.of();
+    private static double dragPixelsUp;
+    @Nullable
+    private static PointKey pressedPoint;
+    private static boolean pressedWasSelected;
+
+    // Handle drag.
+    private record Handle(ValueGraphData.TrackGraph graph, int segment, int index, int channel, float x, float y,
+                          CubicBezierEase ease, boolean ghost) {
+    }
+
+    @Nullable
+    private static Handle dragHandle;
+    private static CubicBezierEase dragEase;
+
+    private static final ImDouble TYPED = new ImDouble();
+    private static boolean typing;
+    @Nullable
+    private static ValueEditing.Write typedTarget; // the point the field was typed for (selection may change first)
+
+    private static List<ValueGraphData.TrackGraph> lastGraphs = List.of();
 
     private GraphEditorWindow() {
     }
@@ -69,14 +131,21 @@ public final class GraphEditorWindow {
             draw();
         } else {
             endScrub();
+            finishDrag();
         }
         ImGui.end();
     }
 
     /** Ctrl+Z / Ctrl+Y while this tab is focused; Flashback only listens while the Timeline is drawn. */
     private static void handleShortcuts() {
-        if (!ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows) || ReplayUI.getIO().getWantTextInput()
-            || !ReplayUI.isCtrlOrCmdDown()) {
+        if (mode != Mode.NONE || !ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows)
+            || ReplayUI.getIO().getWantTextInput()) {
+            return;
+        }
+        if (ImGui.isKeyPressed(GLFW.GLFW_KEY_ESCAPE, false)) {
+            SELECTED.clear();
+        }
+        if (!ReplayUI.isCtrlOrCmdDown()) {
             return;
         }
         if (ImGui.isKeyPressed(GLFW.GLFW_KEY_Z, false)) {
@@ -101,14 +170,15 @@ public final class GraphEditorWindow {
         float windowW = ImGui.getWindowWidth();
         float innerH = ImGui.getWindowPosY() + ImGui.getWindowHeight() - top - pad * 2;
         float listW = Math.min(200 * s, windowW * 0.35f);
-        if (innerH < 60 * s || windowW < 200 * s) {
+        if (innerH < 80 * s || windowW < 200 * s) {
             return;
         }
 
         float gx = windowX + listW + pad;
         float gy = top + pad;
         float gw = windowX + windowW - pad - gx;
-        float gh = innerH;
+        float stripH = ImGui.getFrameHeight();
+        float gh = innerH - stripH - 6 * s;
         ImDrawList draw = ImGui.getWindowDrawList();
         draw.addRectFilled(gx, gy, gx + gw, gy + gh, abgr(Palette.BG_BASE), 6 * s);
 
@@ -120,19 +190,30 @@ public final class GraphEditorWindow {
         int[] tracks = ValueGraphData.selectedTracks();
         int samples = (int) Math.max(24, Math.min(400, gw / (3 * s)));
         List<ValueGraphData.TrackGraph> graphs = ValueGraphData.build(state, tracks, minTick, maxTick, samples, playhead);
+        lastGraphs = graphs;
+        if (mode == Mode.NONE) {
+            pruneSelection(graphs);
+        }
 
-        channelList(windowX + pad, gy, listW - pad, gh, graphs, s);
+        channelList(windowX + pad, gy, listW - pad, innerH, graphs, s);
 
         float rulerH = ImGui.getFrameHeight();
         float plotY = gy + rulerH;
         float plotH = gh - rulerH;
         float inset = 10 * s;
-        ValueGraphView view = viewFor(graphs, gx, plotY + inset, gw, plotH - inset * 2, minTick, maxTick);
+        ValueGraphView fitted = viewFor(graphs, gx, plotY + inset, gw, plotH - inset * 2, minTick, maxTick);
+        ValueGraphView view = frozenView != null
+            ? new ValueGraphView(fitted.x(), fitted.y(), fitted.w(), fitted.h(), minTick, maxTick,
+                frozenView.minValue(), frozenView.maxValue())
+            : fitted;
+
+        List<Handle> handles = handlesFor(graphs, view, s);
 
         draw.pushClipRect(gx, gy, gx + gw, gy + gh, true);
         drawTimeGrid(draw, view, gx, gy, gw, gh, rulerH, s);
         drawValueGrid(draw, view, gx, plotY, gw, plotH, s);
         drawCurves(draw, view, graphs, gx, gx + gw, s);
+        drawHandles(draw, view, handles, s);
         drawPlayhead(draw, view, playhead, gy, gh, rulerH, s);
         if (graphs.isEmpty()) {
             centeredText(draw, "Select keyframes in the Timeline to see their values over time.",
@@ -141,11 +222,19 @@ public final class GraphEditorWindow {
             centeredText(draw, hasAnyValues(graphs) ? "Show a channel on the left to see its curve."
                 : "These tracks have no values to graph.", gx + gw / 2f, plotY + plotH / 2f);
         }
+        if (mode == Mode.BOX && dragMoved) {
+            float x0 = Math.min(pressX, pointerX);
+            float y0 = Math.min(pressY, pointerY);
+            float x1 = Math.max(pressX, pointerX);
+            float y1 = Math.max(pressY, pointerY);
+            draw.addRectFilled(x0, y0, x1, y1, abgr(Palette.ACCENT, 0x30), 2 * s);
+            draw.addRect(x0, y0, x1, y1, abgr(Palette.ACCENT, 0xB0), 2 * s, 0, Math.max(1, s));
+        }
         draw.popClipRect();
 
         ruler(view, gx, gy, gw, rulerH, totalTicks, server);
-        plotInput(state, view, gx, plotY, gw, plotH, totalTicks);
-        hoverPoint(view, graphs, s);
+        plotInput(state, view, graphs, handles, gx, plotY, gw, plotH, totalTicks, s);
+        strip(gx, gy + gh + 6 * s, gw, stripH, graphs, s);
     }
 
     // ------------------------------------------------------------------ channel list
@@ -208,7 +297,7 @@ public final class GraphEditorWindow {
         draw.addText(x + w - vw - 6 * s, textY, abgr(Palette.TEXT_MUTED), value);
         if (clicked) {
             if (ReplayUI.isCtrlOrCmdDown()) {
-                solo(graph, key);
+                solo(key);
             } else if (shown) {
                 HIDDEN.add(key);
             } else {
@@ -218,10 +307,9 @@ public final class GraphEditorWindow {
     }
 
     /** Shows only {@code key} among the listed channels (or, if it already is the only one, shows them all). */
-    private static void solo(ValueGraphData.TrackGraph clicked, String key) {
-        List<ValueGraphData.TrackGraph> graphs = lastGraphs;
+    private static void solo(String key) {
         boolean alreadySolo = !HIDDEN.contains(key);
-        for (ValueGraphData.TrackGraph graph : graphs) {
+        for (ValueGraphData.TrackGraph graph : lastGraphs) {
             for (ValueChannels.Channel channel : graph.channels()) {
                 String other = key(graph, channel);
                 if (!other.equals(key) && !HIDDEN.contains(other)) {
@@ -229,7 +317,7 @@ public final class GraphEditorWindow {
                 }
             }
         }
-        for (ValueGraphData.TrackGraph graph : graphs) {
+        for (ValueGraphData.TrackGraph graph : lastGraphs) {
             for (ValueChannels.Channel channel : graph.channels()) {
                 String other = key(graph, channel);
                 if (alreadySolo || other.equals(key)) {
@@ -241,14 +329,11 @@ public final class GraphEditorWindow {
         }
     }
 
-    private static List<ValueGraphData.TrackGraph> lastGraphs = List.of();
-
-    // ------------------------------------------------------------------ graph
+    // ------------------------------------------------------------------ graph drawing
 
     /** Value axis: 0-1 when normalized, else the visible channels' combined range. */
     private static ValueGraphView viewFor(List<ValueGraphData.TrackGraph> graphs, float x, float y, float w, float h,
                                           double minTick, double maxTick) {
-        lastGraphs = graphs;
         if (normalize) {
             return new ValueGraphView(x, y, w, h, minTick, maxTick, 0, 1);
         }
@@ -311,16 +396,16 @@ public final class GraphEditorWindow {
         for (ValueGraphData.TrackGraph graph : graphs) {
             for (int c = 0; c < graph.channels().size(); c++) {
                 int color = Palette.graphChannel(colorIndex++);
-                if (HIDDEN.contains(key(graph, graph.channels().get(c))) || graph.keyTicks().length == 0) {
+                ValueChannels.Channel channel = graph.channels().get(c);
+                if (HIDDEN.contains(key(graph, channel)) || graph.keyTicks().length == 0) {
                     continue;
                 }
-                ValueRange range = graph.ranges()[c];
                 double[] keys = graph.keyValues()[c];
                 // Before the first and after the last keyframe the value holds: dashed, dimmed.
                 float firstX = view.screenX(graph.keyTicks()[0]);
                 float lastX = view.screenX(graph.keyTicks()[graph.keyTicks().length - 1]);
-                dashed(draw, left, firstX, view.screenY(plotted(keys[0], range)), abgr(color, 0x70), s);
-                dashed(draw, lastX, right, view.screenY(plotted(keys[keys.length - 1], range)), abgr(color, 0x70), s);
+                dashed(draw, left, firstX, view.screenY(plotted(keys[0], graph, c)), abgr(color, 0x70), s);
+                dashed(draw, lastX, right, view.screenY(plotted(keys[keys.length - 1], graph, c)), abgr(color, 0x70), s);
 
                 double[] ticks = graph.sampleTicks();
                 double[] values = graph.samples()[c];
@@ -332,7 +417,7 @@ public final class GraphEditorWindow {
                         continue;
                     }
                     float x = view.screenX(ticks[i]);
-                    float y = view.screenY(plotted(values[i], range));
+                    float y = view.screenY(plotted(values[i], graph, c));
                     if (!Float.isNaN(px)) {
                         draw.addLine(px, py, x, y, abgr(color), 1.8f * s);
                     }
@@ -347,7 +432,8 @@ public final class GraphEditorWindow {
                     if (x < left - 8 * s || x > right + 8 * s) {
                         continue;
                     }
-                    point(draw, x, view.screenY(plotted(keys[k], range)), color, graph.keySelected()[k], s);
+                    boolean selected = SELECTED.contains(new PointKey(graph.trackIndex(), graph.keyTicks()[k], channel.name()));
+                    point(draw, x, view.screenY(plotted(keys[k], graph, c)), color, selected, s);
                 }
             }
         }
@@ -356,7 +442,8 @@ public final class GraphEditorWindow {
     private static void point(ImDrawList draw, float x, float y, int color, boolean selected, float s) {
         float r = 3.5f * s;
         if (selected) {
-            draw.addRectFilled(x - r - 1.5f * s, y - r - 1.5f * s, x + r + 1.5f * s, y + r + 1.5f * s, abgr(Palette.ACCENT), 2 * s);
+            float ring = r + 1.5f * s;
+            draw.addRectFilled(x - ring, y - ring, x + ring, y + ring, abgr(Palette.ACCENT), 2 * s);
             draw.addRectFilled(x - r, y - r, x + r, y + r, abgr(Palette.TEXT_PRIMARY), 1.5f * s);
         } else {
             draw.addRectFilled(x - r, y - r, x + r, y + r, abgr(color), 1.5f * s);
@@ -375,6 +462,85 @@ public final class GraphEditorWindow {
         draw.addLine(x, gy + rulerH, x, gy + gh, abgr(Palette.ACCENT_DIM), Math.max(1, 1.5f * s));
         float m = 5 * s;
         draw.addTriangleFilled(x - m, gy + rulerH - m * 1.4f, x + m, gy + rulerH - m * 1.4f, x, gy + rulerH, abgr(Palette.ACCENT));
+    }
+
+    // ------------------------------------------------------------------ tangent handles
+
+    /**
+     * Handles of the selected points on blending tracks: the incoming segment's second handle and the outgoing
+     * segment's first. Segments without a custom curve show grey "ghost" handles of the closest curve; Hold segments
+     * without one show none.
+     */
+    private static List<Handle> handlesFor(List<ValueGraphData.TrackGraph> graphs, ValueGraphView view, float s) {
+        List<Handle> handles = new ArrayList<>();
+        if (SELECTED.size() > 24) {
+            return handles; // too many to be useful; values can still be dragged
+        }
+        for (PointKey key : SELECTED) {
+            ValueGraphData.TrackGraph graph = graphFor(graphs, key.trackIndex());
+            if (graph == null || !graph.interpolating()) {
+                continue;
+            }
+            int c = channelIndex(graph, key.channel());
+            int k = Arrays.binarySearch(graph.keyTicks(), key.tick());
+            if (c < 0 || k < 0 || HIDDEN.contains(key(graph, graph.channels().get(c)))) {
+                continue;
+            }
+            if (k > 0) {
+                addHandle(handles, graph, k - 1, 2, c, view);
+            }
+            if (k < graph.keyTicks().length - 1) {
+                addHandle(handles, graph, k, 1, c, view);
+            }
+        }
+        return handles;
+    }
+
+    private static void addHandle(List<Handle> handles, ValueGraphData.TrackGraph graph, int segment, int index, int c,
+                                  ValueGraphView view) {
+        ValueGraphData.Segment seg = graph.segments().get(segment);
+        boolean dragging = dragHandle != null && dragHandle.graph().trackIndex() == graph.trackIndex()
+            && dragHandle.segment() == segment;
+        CubicBezierEase ease = dragging && dragEase != null ? dragEase : seg.ease();
+        boolean ghost = ease == null;
+        if (ghost) {
+            if ("HOLD".equals(seg.startRightSide())) {
+                return;
+            }
+            ease = StartingCurve.fromSides(seg.startRightSide(), seg.endLeftSide());
+        }
+        double v0 = graph.keyValues()[c][segment];
+        double v1 = graph.keyValues()[c][segment + 1];
+        if (!Double.isFinite(v0) || !Double.isFinite(v1)) {
+            return;
+        }
+        double[] p = SegmentHandles.positions(seg.startTick(), v0, seg.endTick(), v1, ease);
+        double tick = index == 1 ? p[0] : p[2];
+        double value = index == 1 ? p[1] : p[3];
+        handles.add(new Handle(graph, segment, index, c, view.screenX(tick), view.screenY(plotted(value, graph, c)), ease, ghost));
+    }
+
+    private static void drawHandles(ImDrawList draw, ValueGraphView view, List<Handle> handles, float s) {
+        for (Handle handle : handles) {
+            ValueGraphData.TrackGraph graph = handle.graph();
+            int k = handle.index() == 1 ? handle.segment() : handle.segment() + 1;
+            float ax = view.screenX(graph.keyTicks()[k]);
+            float ay = view.screenY(plotted(graph.keyValues()[handle.channel()][k], graph, handle.channel()));
+            int line = abgr(Palette.TEXT_MUTED, handle.ghost() ? 0x70 : 0xFF);
+            draw.addLine(ax, ay, handle.x(), handle.y(), line, Math.max(1, s));
+            boolean active = dragHandle != null && sameHandle(dragHandle, handle);
+            boolean hovered = mode == Mode.NONE && near(handle.x(), handle.y(), 6 * s);
+            int fill = handle.ghost() && !hovered && !active ? Palette.TEXT_MUTED : Palette.TEXT_PRIMARY;
+            draw.addCircleFilled(handle.x(), handle.y(), 4.5f * s, abgr(fill), 16);
+            if (hovered || active) {
+                draw.addCircle(handle.x(), handle.y(), 4.5f * s + 2.5f, abgr(Palette.ACCENT), 16, 2);
+            }
+        }
+    }
+
+    private static boolean sameHandle(Handle a, Handle b) {
+        return a.graph().trackIndex() == b.graph().trackIndex() && a.segment() == b.segment() && a.index() == b.index()
+            && a.channel() == b.channel();
     }
 
     // ------------------------------------------------------------------ input
@@ -412,11 +578,225 @@ public final class GraphEditorWindow {
         }
     }
 
-    /** Wheel over the graph zooms time around the cursor (Shift: pans), sharing the Timeline's zoom. */
-    private static void plotInput(EditorState state, ValueGraphView view, float x, float y, float w, float h, int totalTicks) {
+    /** Selection, point and handle drags, box select, wheel zoom and hover tooltips on the plot. */
+    private static void plotInput(EditorState state, ValueGraphView view, List<ValueGraphData.TrackGraph> graphs,
+                                  List<Handle> handles, float x, float y, float w, float h, int totalTicks, float s) {
+        ImGui.setCursorScreenPos(x, y);
+        ImGui.invisibleButton("##obsidianGraphPlot", w, h);
+        boolean shift = ImGui.isKeyDown(GLFW.GLFW_KEY_LEFT_SHIFT) || ImGui.isKeyDown(GLFW.GLFW_KEY_RIGHT_SHIFT);
+        float mx = ImGui.getMousePosX();
+        float my = ImGui.getMousePosY();
+
+        if (ImGui.isItemActivated()) {
+            pressX = mx;
+            pressY = my;
+            pointerX = mx;
+            pointerY = my;
+            dragMoved = false;
+            Handle handle = handleAt(handles, s);
+            PointKey point = handle == null ? pointAt(graphs, view, s) : null;
+            if (handle != null) {
+                startHandleDrag(handle, view);
+            } else if (point != null) {
+                pressedPoint = point;
+                pressedWasSelected = SELECTED.contains(point);
+                if (!pressedWasSelected) {
+                    if (!shift) {
+                        SELECTED.clear();
+                    }
+                    SELECTED.add(point);
+                }
+                startPointDrag(graphs, view);
+            } else {
+                mode = Mode.BOX;
+            }
+
+        } else if (ImGui.isItemActive() && mode != Mode.NONE) {
+            // Point and handle drags follow the mouse's movement (a quarter of it with Shift); the box follows it exactly.
+            float factor = shift && mode != Mode.BOX ? 0.25f : 1f;
+            pointerX += ImGui.getIO().getMouseDeltaX() * factor;
+            pointerY += ImGui.getIO().getMouseDeltaY() * factor;
+            if (!dragMoved && Math.abs(mx - pressX) + Math.abs(my - pressY) > 3) {
+                dragMoved = true;
+            }
+            if (dragMoved) {
+                if (mode == Mode.POINTS) {
+                    updatePointDrag(view);
+                } else if (mode == Mode.HANDLE) {
+                    updateHandleDrag(view);
+                }
+            }
+        }
+
+        if (ImGui.isItemDeactivated()) {
+            if (mode == Mode.BOX) {
+                if (!dragMoved) {
+                    if (!shift) {
+                        SELECTED.clear();
+                    }
+                } else {
+                    boxSelect(graphs, view, shift);
+                }
+            } else if (mode == Mode.POINTS && !dragMoved && pressedPoint != null) {
+                // A plain click on an already selected point selects just it; Shift-click toggles it.
+                if (shift && pressedWasSelected) {
+                    SELECTED.remove(pressedPoint);
+                } else if (!shift) {
+                    SELECTED.clear();
+                    SELECTED.add(pressedPoint);
+                }
+            }
+            finishDrag();
+        }
+
         if (!ImGui.isWindowHovered() || !ImGui.isMouseHoveringRect(x, y, x + w, y + h)) {
             return;
         }
+        wheelZoom(state, view, totalTicks, shift);
+        if (mode == Mode.NONE && !scrubbing) {
+            if (handleAt(handles, s) != null) {
+                ImGui.setTooltip("Drag to shape the timing between these keyframes (shared by every channel of the track). Shift: fine.");
+            } else {
+                hoverPoint(view, graphs, s);
+            }
+        }
+    }
+
+    private static void startPointDrag(List<ValueGraphData.TrackGraph> graphs, ValueGraphView view) {
+        List<DragPoint> points = new ArrayList<>();
+        List<ValueEditing.KeyRef> keys = new ArrayList<>();
+        Map<String, ValueRange> ranges = new HashMap<>();
+        for (PointKey key : SELECTED) {
+            ValueGraphData.TrackGraph graph = graphFor(graphs, key.trackIndex());
+            if (graph == null) {
+                continue;
+            }
+            int c = channelIndex(graph, key.channel());
+            int k = Arrays.binarySearch(graph.keyTicks(), key.tick());
+            if (c < 0 || k < 0) {
+                continue;
+            }
+            ValueEditing.KeyRef ref = new ValueEditing.KeyRef(graph.type(), graph.trackIndex(), key.tick());
+            points.add(new DragPoint(ref, graph.channels().get(c), graph.keyValues()[c][k], graph.ranges()[c]));
+            keys.add(ref);
+        }
+        for (ValueGraphData.TrackGraph graph : graphs) {
+            for (int c = 0; c < graph.channels().size(); c++) {
+                ranges.put(key(graph, graph.channels().get(c)), graph.ranges()[c]);
+            }
+        }
+        if (points.isEmpty()) {
+            mode = Mode.NONE;
+            return;
+        }
+        dragPoints = points;
+        dragPixelsUp = 0;
+        frozenView = view;
+        frozenRanges = ranges;
+        ValueEditing.begin(keys);
+        mode = Mode.POINTS;
+    }
+
+    private static void updatePointDrag(ValueGraphView view) {
+        double pixelsUp = pressY - pointerY;
+        if (pixelsUp == dragPixelsUp) {
+            return;
+        }
+        dragPixelsUp = pixelsUp;
+        List<ValueEditing.Write> writes = new ArrayList<>();
+        for (DragPoint point : dragPoints) {
+            double delta = GraphEdit.valueDelta(pixelsUp, view.valuePerPixel(), point.range(), normalize);
+            writes.add(new ValueEditing.Write(point.key(), point.channel(), point.start() + delta));
+        }
+        ValueEditing.live(writes);
+    }
+
+    private static void startHandleDrag(Handle handle, ValueGraphView view) {
+        ValueGraphData.TrackGraph graph = handle.graph();
+        ValueGraphData.Segment seg = graph.segments().get(handle.segment());
+        CurveEditing.beginDrag(List.of(new CurveEditing.Target(graph.trackIndex(), seg.startTick(), seg.endTick(),
+            graph.type(), graph.name(), seg.ease(), "", seg.startRightSide(), seg.endLeftSide(), false)));
+        dragHandle = handle;
+        dragEase = handle.ease();
+        Map<String, ValueRange> ranges = new HashMap<>();
+        for (ValueGraphData.TrackGraph g : lastGraphs) {
+            for (int c = 0; c < g.channels().size(); c++) {
+                ranges.put(key(g, g.channels().get(c)), g.ranges()[c]);
+            }
+        }
+        frozenRanges = ranges;
+        frozenView = view;
+        mode = Mode.HANDLE;
+        // Drag the handle itself, wherever on it the press landed.
+        handleOffsetX = handle.x() - pressX;
+        handleOffsetY = handle.y() - pressY;
+    }
+
+    private static float handleOffsetX;
+    private static float handleOffsetY;
+
+    private static void updateHandleDrag(ValueGraphView view) {
+        Handle handle = dragHandle;
+        if (handle == null) {
+            return;
+        }
+        ValueGraphData.TrackGraph graph = handle.graph();
+        ValueGraphData.Segment seg = graph.segments().get(handle.segment());
+        int c = handle.channel();
+        double v0 = graph.keyValues()[c][handle.segment()];
+        double v1 = graph.keyValues()[c][handle.segment() + 1];
+        float hx = pointerX + handleOffsetX;
+        float hy = pointerY + handleOffsetY;
+        double tick = view.tickAt(hx);
+        double plottedValue = view.valueAt(hy);
+        ValueRange range = frozenRanges.getOrDefault(key(graph, graph.channels().get(c)), graph.ranges()[c]);
+        double value = normalize ? range.denormalize(plottedValue) : plottedValue;
+        CubicBezierEase next = SegmentHandles.moved(dragEase, handle.index(), seg.startTick(), v0, seg.endTick(), v1, tick, value);
+        if (!next.equals(dragEase)) {
+            dragEase = next;
+            CurveEditing.dragTo(next);
+        }
+    }
+
+    private static void boxSelect(List<ValueGraphData.TrackGraph> graphs, ValueGraphView view, boolean add) {
+        if (!add) {
+            SELECTED.clear();
+        }
+        for (ValueGraphData.TrackGraph graph : graphs) {
+            for (int c = 0; c < graph.channels().size(); c++) {
+                ValueChannels.Channel channel = graph.channels().get(c);
+                if (HIDDEN.contains(key(graph, channel))) {
+                    continue;
+                }
+                for (int k = 0; k < graph.keyTicks().length; k++) {
+                    double v = graph.keyValues()[c][k];
+                    if (Double.isFinite(v) && GraphEdit.inBox(view.screenX(graph.keyTicks()[k]),
+                        view.screenY(plotted(v, graph, c)), pressX, pressY, pointerX, pointerY)) {
+                        SELECTED.add(new PointKey(graph.trackIndex(), graph.keyTicks()[k], channel.name()));
+                    }
+                }
+            }
+        }
+    }
+
+    private static void finishDrag() {
+        if (mode == Mode.POINTS) {
+            ValueEditing.end(dragMoved, dragPoints.size() == 1 ? "Changed value" : "Changed " + dragPoints.size() + " values");
+        } else if (mode == Mode.HANDLE) {
+            CurveEditing.endDrag(dragEase, dragMoved, "Changed curve");
+        }
+        mode = Mode.NONE;
+        dragMoved = false;
+        dragPoints = List.of();
+        dragHandle = null;
+        dragEase = null;
+        pressedPoint = null;
+        frozenView = null;
+        frozenRanges = Map.of();
+    }
+
+    /** Wheel over the graph zooms time around the cursor (Shift: pans), sharing the Timeline's zoom. */
+    private static void wheelZoom(EditorState state, ValueGraphView view, int totalTicks, boolean shift) {
         float wheel = ImGui.getIO().getMouseWheel();
         if (wheel == 0) {
             return;
@@ -424,7 +804,6 @@ public final class GraphEditorWindow {
         double min = state.zoomMin;
         double max = state.zoomMax;
         double span = max - min;
-        boolean shift = ImGui.isKeyDown(GLFW.GLFW_KEY_LEFT_SHIFT) || ImGui.isKeyDown(GLFW.GLFW_KEY_RIGHT_SHIFT);
         if (shift) {
             double shiftBy = -wheel * span * 0.1;
             shiftBy = Math.max(-min, Math.min(1 - max, shiftBy));
@@ -445,16 +824,35 @@ public final class GraphEditorWindow {
 
     /** Tooltip with the exact value of the keyframe point under the cursor. */
     private static void hoverPoint(ValueGraphView view, List<ValueGraphData.TrackGraph> graphs, float s) {
-        if (!ImGui.isWindowHovered() || scrubbing) {
+        PointKey key = pointAt(graphs, view, s);
+        if (key == null) {
             return;
         }
+        ValueGraphData.TrackGraph graph = graphFor(graphs, key.trackIndex());
+        int c = channelIndex(graph, key.channel());
+        int k = Arrays.binarySearch(graph.keyTicks(), key.tick());
+        ValueChannels.Channel channel = graph.channels().get(c);
+        ImGui.setTooltip(graph.name() + " " + channel.name() + ": " + format(graph.keyValues()[c][k], channel) + " at "
+            + GridSteps.timeLabel(key.tick()) + "\nDrag up or down to change it. Shift: fine.");
+    }
+
+    @Nullable
+    private static Handle handleAt(List<Handle> handles, float s) {
+        for (Handle handle : handles) {
+            if (near(handle.x(), handle.y(), 6 * s)) {
+                return handle;
+            }
+        }
+        return null;
+    }
+
+    /** The visible keyframe point nearest the mouse, within a few pixels. */
+    @Nullable
+    private static PointKey pointAt(List<ValueGraphData.TrackGraph> graphs, ValueGraphView view, float s) {
         float mx = ImGui.getMousePosX();
         float my = ImGui.getMousePosY();
-        if (mx < view.x() || mx > view.x() + view.w() || my < view.y() - 10 * s || my > view.y() + view.h() + 10 * s) {
-            return;
-        }
         float best = 7 * s;
-        String text = null;
+        PointKey found = null;
         for (ValueGraphData.TrackGraph graph : graphs) {
             for (int c = 0; c < graph.channels().size(); c++) {
                 ValueChannels.Channel channel = graph.channels().get(c);
@@ -467,24 +865,112 @@ public final class GraphEditorWindow {
                         continue;
                     }
                     float d = Math.max(Math.abs(view.screenX(graph.keyTicks()[k]) - mx),
-                        Math.abs(view.screenY(plotted(v, graph.ranges()[c])) - my));
+                        Math.abs(view.screenY(plotted(v, graph, c)) - my));
                     if (d < best) {
                         best = d;
-                        text = graph.name() + " " + channel.name() + ": " + format(v, channel) + " at "
-                            + GridSteps.timeLabel(graph.keyTicks()[k]);
+                        found = new PointKey(graph.trackIndex(), graph.keyTicks()[k], channel.name());
                     }
                 }
             }
         }
-        if (text != null) {
-            ImGui.setTooltip(text);
+        return found;
+    }
+
+    // ------------------------------------------------------------------ strip under the graph
+
+    /** One selected point: its name and a value field. Several: a count. None: a hint. */
+    private static void strip(float x, float y, float w, float h, List<ValueGraphData.TrackGraph> graphs, float s) {
+        ImDrawList draw = ImGui.getWindowDrawList();
+        float textY = y + (h - ImGui.getFontSize()) / 2f;
+        boolean wasTyping = typing;
+        typing = false; // set again below while the value field is active
+        if (graphs.isEmpty()) {
+            return;
+        }
+        if (SELECTED.isEmpty()) {
+            draw.addText(x + 4 * s, textY, abgr(Palette.TEXT_MUTED),
+                "Click a keyframe point to edit its value; drag on empty space to select several.");
+            return;
+        }
+        if (SELECTED.size() > 1) {
+            draw.addText(x + 4 * s, textY, abgr(Palette.TEXT_BODY), SELECTED.size() + " keyframe values selected");
+            String hint = "Drag one to move them all. Shift: fine.";
+            draw.addText(x + w - ImGui.calcTextSize(hint).x - 4 * s, textY, abgr(Palette.TEXT_MUTED), hint);
+            return;
+        }
+        PointKey key = SELECTED.iterator().next();
+        ValueGraphData.TrackGraph graph = graphFor(graphs, key.trackIndex());
+        if (graph == null) {
+            return;
+        }
+        int c = channelIndex(graph, key.channel());
+        int k = Arrays.binarySearch(graph.keyTicks(), key.tick());
+        if (c < 0 || k < 0) {
+            return;
+        }
+        ValueChannels.Channel channel = graph.channels().get(c);
+        String label = graph.name() + " " + channel.name() + " at " + GridSteps.timeLabel(key.tick());
+        draw.addText(x + 4 * s, textY, abgr(Palette.TEXT_BODY), label);
+        float fieldW = 120 * s;
+        ImGui.setCursorScreenPos(x + 4 * s + ImGui.calcTextSize(label).x + 12 * s, y);
+        ImGui.setNextItemWidth(fieldW);
+        if (!wasTyping) {
+            TYPED.set(graph.keyValues()[c][k]);
+        }
+        ImGui.inputDouble("##obsidianGraphValue", TYPED, 0, 0, "%." + Math.max(channel.decimals(), 2) + "f");
+        if (ImGui.isItemActivated()) {
+            typedTarget = new ValueEditing.Write(new ValueEditing.KeyRef(graph.type(), graph.trackIndex(), key.tick()), channel, 0);
+        }
+        typing = ImGui.isItemActive();
+        if (ImGui.isItemDeactivatedAfterEdit() && typedTarget != null) {
+            ValueEditing.set(List.of(new ValueEditing.Write(typedTarget.key(), typedTarget.channel(), TYPED.get())), "Changed value");
+            typedTarget = null;
+        }
+        if (ImGui.isItemHovered() && !typing) {
+            ImGui.setTooltip("Type a value and press Enter.");
         }
     }
 
     // ------------------------------------------------------------------ helpers
 
-    private static double plotted(double value, ValueRange range) {
-        return normalize ? range.normalize(value) : value;
+    /** Forgets selected points whose track is no longer shown or whose keyframe moved away. */
+    private static void pruneSelection(List<ValueGraphData.TrackGraph> graphs) {
+        SELECTED.removeIf(key -> {
+            ValueGraphData.TrackGraph graph = graphFor(graphs, key.trackIndex());
+            return graph == null || channelIndex(graph, key.channel()) < 0
+                || Arrays.binarySearch(graph.keyTicks(), key.tick()) < 0;
+        });
+    }
+
+    private static double plotted(double value, ValueGraphData.TrackGraph graph, int c) {
+        if (!normalize) {
+            return value;
+        }
+        ValueRange range = frozenRanges.getOrDefault(key(graph, graph.channels().get(c)), graph.ranges()[c]);
+        return range.normalize(value);
+    }
+
+    @Nullable
+    private static ValueGraphData.TrackGraph graphFor(List<ValueGraphData.TrackGraph> graphs, int trackIndex) {
+        for (ValueGraphData.TrackGraph graph : graphs) {
+            if (graph.trackIndex() == trackIndex) {
+                return graph;
+            }
+        }
+        return null;
+    }
+
+    private static int channelIndex(ValueGraphData.TrackGraph graph, String name) {
+        for (int c = 0; c < graph.channels().size(); c++) {
+            if (graph.channels().get(c).name().equals(name)) {
+                return c;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean near(float x, float y, float radius) {
+        return Math.abs(ImGui.getMousePosX() - x) <= radius && Math.abs(ImGui.getMousePosY() - y) <= radius;
     }
 
     private static boolean anyVisibleChannel(List<ValueGraphData.TrackGraph> graphs) {

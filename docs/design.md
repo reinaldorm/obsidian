@@ -141,7 +141,10 @@ row hover `bg.raised`). Right: graph well (`bg.base`, 6 px radius) with a ruler 
 `text.muted`, `line.strong` baseline), `line.grid` time and value lines, value labels inside the left edge (Min/Max
 when normalized). Curves 1.8 px in the channel colors below; keyframe points are small rounded squares in the channel
 color, selected ones `text.primary` with an `accent` ring; held values before/after the keyframes dashed at ~45%
-alpha. Playhead as on the Timeline (`accent.dim` line, `accent` marker).
+alpha. Playhead as on the Timeline (`accent.dim` line, `accent` marker). Selected points: `text.primary` with an `accent`
+ring; tangent handles as in the Curve Editor (`text.muted` line, white dot, grey ghost before customizing, accent ring
+on hover/drag); box selection a thin `accent` outline over a faint `accent` fill. Under the graph, one slim strip: the
+selected point's name and a value field, a count for several, or a one-line hint in `text.muted`.
 
 **Graph channel colors.** Only for value-graph lines and their legend dots, in channel order (X, Y, Z, yaw, pitch,
 roll, then repeat): lavender `#B794F6`, teal `#5EEAD4`, sky `#60A5FA`, orchid `#F0ABFC`, amber `#FCD34D`, lime
