@@ -4,7 +4,6 @@ import com.moulberry.flashback.Flashback;
 import com.moulberry.flashback.editor.ui.CustomImGuiImplGlfw;
 import com.moulberry.flashback.editor.ui.ReplayUI;
 import com.moulberry.flashback.playback.ReplayServer;
-import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -13,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Ctrl+Space (Cmd+Space on macOS) plays/pauses the replay. Flashback sends Space to the game (it flies the editor
+ * Ctrl+Space plays/pauses the replay (Ctrl on macOS too, since Cmd+Space is Spotlight). Flashback sends Space to the game (it flies the editor
  * camera up), so it never reaches ImGui; catch the combination here, before Flashback routes the key, and swallow
  * it so the camera doesn't move. Text fields keep their normal behaviour.
  */
@@ -35,8 +34,8 @@ public abstract class MixinCustomImGuiImplGlfw {
             }
             return;
         }
-        int modifier = Minecraft.ON_OSX ? GLFW.GLFW_MOD_SUPER : GLFW.GLFW_MOD_CONTROL;
-        if ((mods & modifier) == 0 || ReplayUI.getIO().getWantTextInput()) {
+        // Ctrl on every platform (Cmd+Space is Spotlight on macOS).
+        if ((mods & GLFW.GLFW_MOD_CONTROL) == 0 || ReplayUI.getIO().getWantTextInput()) {
             return;
         }
         ci.cancel();

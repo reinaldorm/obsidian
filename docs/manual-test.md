@@ -95,6 +95,6 @@ Add a few tracks (e.g. Camera, FOV, Time of day) with keyframes, some on the sam
 
 ## Playback shortcut
 
-- [ ] Ctrl+Space (Cmd+Space on macOS) plays and pauses, whether the timeline, the Graph Editor or the game view has focus; the camera doesn't move up when pressing it.
+- [ ] Ctrl+Space (also Ctrl on macOS) plays and pauses, whether the timeline, the Graph Editor or the game view has focus; the camera doesn't move up when pressing it.
 - [ ] At the end of the replay, Ctrl+Space restarts from the beginning (Flashback's own behaviour).
 - [ ] Space alone still flies the camera up; Ctrl+Space while typing in a text field doesn't toggle playback.
