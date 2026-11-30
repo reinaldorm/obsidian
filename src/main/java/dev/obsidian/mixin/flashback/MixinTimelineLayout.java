@@ -3,7 +3,7 @@ package dev.obsidian.mixin.flashback;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.moulberry.flashback.editor.ui.windows.TimelineWindow;
-import dev.obsidian.client.editor.GraphEditorWindow;
+import dev.obsidian.client.editor.TimelineDock;
 import dev.obsidian.client.editor.TimelineHeader;
 import dev.obsidian.ui.ImColors;
 import dev.obsidian.ui.TrackHeaderLayout;
@@ -29,7 +29,7 @@ public abstract class MixinTimelineLayout {
     @Inject(method = "render", at = @At(value = "INVOKE",
         target = "Limgui/moulberry90/ImGui;begin(Ljava/lang/String;I)Z", shift = At.Shift.AFTER))
     private static void obsidian$rememberDock(CallbackInfo ci) {
-        GraphEditorWindow.setTimelineDockId(ImGui.getWindowDockID());
+        TimelineDock.setDockId(ImGui.getWindowDockID());
     }
 
     // Lets Flashback show the track scrollbar whenever the tracks plus the (taller) header overflow.

@@ -24,13 +24,14 @@ import java.util.function.DoubleUnaryOperator;
 import static dev.obsidian.ui.ImColors.abgr;
 
 /**
- * "Graph Editor" tab docked next to Flashback's Timeline: edits the timing curve of the selected keyframes' outgoing
- * segments (PR C of {@code docs/curves-plan.md}). Left: the curve with two draggable handles (Shift = fine) and a
- * slim strip with the values and a reset; right of a draggable divider: preset curve tiles.
+ * "Curve Editor" window: edits the timing curve of the selected keyframes' outgoing segments (PR C of
+ * {@code docs/curves-plan.md}), like a curve-library panel. Floats by default and can be docked anywhere. Left: the
+ * curve with two draggable handles (Shift = fine) and a slim strip with the values and a reset; right of a draggable
+ * divider: preset curve tiles. Opened from the keyframe popup's "Edit curve".
  */
-public final class GraphEditorWindow {
+public final class CurveEditorWindow {
 
-    public static final String TITLE = "Graph Editor###ObsidianGraphEditor";
+    public static final String TITLE = "Curve Editor###ObsidianCurveEditor";
 
     /** Material Icons Round "replay" glyph (added to Flashback's icon font by Obsidian). */
     public static final String ICON_RESET = "";
@@ -45,9 +46,8 @@ public final class GraphEditorWindow {
         EasePreset.BACK_IN, EasePreset.BACK_OUT,
     };
 
-    private static int timelineDockId;
     private static boolean focusRequested;
-    private static boolean timelineFocusRequested;
+    private static final imgui.moulberry90.type.ImBoolean OPEN = new imgui.moulberry90.type.ImBoolean(true);
 
     /** Fraction of the editor width taken by the graph (the rest holds the presets); dragged with the divider. */
     private static float split = 0.6f;
@@ -67,44 +67,39 @@ public final class GraphEditorWindow {
     private static CurveGraphView stickyView;
     private static String stickyKey;
 
-    private GraphEditorWindow() {
+    private CurveEditorWindow() {
     }
 
-    /** Remembers which dock node the Timeline lives in, so new tabs can join it. */
-    public static void setTimelineDockId(int dockId) {
-        timelineDockId = dockId;
-    }
-
-    /** Selects this tab on the next frame. */
+    /** Opens (if closed) and focuses the window on the next frame. */
     public static void requestFocus() {
+        OPEN.set(true);
         focusRequested = true;
     }
 
-    /** Selects the Timeline tab on the next frame (dev tooling). */
-    public static void requestTimelineFocus() {
-        timelineFocusRequested = true;
-    }
-
     public static void render() {
-        if (timelineFocusRequested) {
-            ImGui.setWindowFocus("###Timeline");
-            timelineFocusRequested = false;
+        if (!OPEN.get()) {
+            if (dragHandle != 0) {
+                endDrag();
+            }
+            return;
         }
-        if (timelineDockId != 0) {
-            ImGui.setNextWindowDockID(timelineDockId, ImGuiCond.FirstUseEver);
-        }
+        // First use: float above the timeline at a comfortable size; afterwards ImGui remembers where it was put.
+        float s = ReplayUI.getUiScale();
+        ImGui.setNextWindowSize(820 * s, 300 * s, ImGuiCond.FirstUseEver);
+        ImGui.setNextWindowPos(ImGui.getMainViewport().getWorkPosX() + 200 * s,
+            ImGui.getMainViewport().getWorkPosY() + ImGui.getMainViewport().getWorkSizeY() * 0.35f, ImGuiCond.FirstUseEver);
         if (focusRequested) {
             ImGui.setNextWindowFocus();
             focusRequested = false;
         }
         ImGui.pushStyleVar(ImGuiStyleVar.WindowPadding, 0, 0);
-        boolean visible = ImGui.begin(TITLE, ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse);
+        boolean visible = ImGui.begin(TITLE, OPEN, ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse);
         ImGui.popStyleVar();
         if (visible) {
             handleShortcuts();
             drawEditor();
         } else if (dragHandle != 0) {
-            endDrag(); // tab hidden mid-drag: keep what was dragged
+            endDrag(); // collapsed or hidden mid-drag: keep what was dragged
         }
         ImGui.end();
     }

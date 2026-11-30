@@ -2,7 +2,7 @@
 # Launches the dev client on a virtual display, opens a screen via DevHooks and saves a screenshot.
 # Usage: scripts/ui-screenshot.sh <output.png> [down-presses] [WIDTHxHEIGHT] [gui-scale, 0 = auto]
 # Set SCREEN=editor to screenshot the Flashback editor (records a test replay on first run; slow).
-# Editor extras: TRACKS=n adds test tracks, TAB=graph|timeline selects that tab, XDO="..." runs extra
+# Editor extras: TRACKS=n adds test tracks, TAB=curve opens the Curve Editor, TAB=timeline selects the Timeline tab, XDO="..." runs extra
 # xdotool steps before the shot; CURVE_TEST=1 runs the custom-curve runtime self-test (see the log) (e.g. XDO="mousemove 1595 740 mousedown 1 mousemove 1595 820 mouseup 1").
 # Linux only (needs xvfb-run and ImageMagick's `import`). Intended for Claude Code / CI-style UI review.
 set -euo pipefail

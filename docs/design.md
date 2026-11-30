@@ -125,7 +125,7 @@ darker purple, so the strip stays calm; selected (every keyframe at its tick is 
 Right-click menu: "Delete all" and "Copy all" only, each with its icon on the right (trash, copy). One master per
 tick that holds any keyframe; never shown for empty ticks.
 
-**Graph Editor.** Timeline-area tab. Left (about 60% by default, resizable with a divider between 30% and 85%):
+**Curve Editor.** Floating tool window (dockable anywhere), opened from "Edit curve". Left (about 60% by default, resizable with a divider between 30% and 85%):
 graph well (`bg.base`, 6 px radius) with `line.grid` quarter lines, `line.strong` 0%/100% and 0/1 edges, headroom
 above 100% and below 0% for overshoot, the curve in `accent` (custom) or dashed `text.muted` (Flashback's preset),
 handle lines in `text.muted`, handles as white dots with an accent ring on hover/drag (grey "ghost" handles before

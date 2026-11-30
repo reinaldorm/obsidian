@@ -7,7 +7,7 @@ import com.moulberry.flashback.keyframe.Keyframe;
 import com.moulberry.flashback.keyframe.interpolation.InterpolationType;
 import com.moulberry.flashback.state.EditorScene;
 import dev.obsidian.client.curve.CurveKeyframes;
-import dev.obsidian.client.editor.GraphEditorWindow;
+import dev.obsidian.client.editor.CurveEditorWindow;
 import dev.obsidian.curve.CubicBezierEase;
 import dev.obsidian.curve.EaseHolder;
 import dev.obsidian.ui.Palette;
@@ -22,7 +22,7 @@ import java.util.TreeMap;
 import static dev.obsidian.ui.ImColors.abgr;
 
 /**
- * Timeline hooks for custom curves: an "Edit curve" button in the keyframe popup (opens the Graph Editor), picking a
+ * Timeline hooks for custom curves: an "Edit curve" button in the keyframe popup (opens the Curve Editor), picking a
  * Flashback preset in that popup removes the custom curve, and keyframes with a curve show a tiny preview of it.
  */
 @Mixin(value = TimelineWindow.class, remap = false)
@@ -54,10 +54,10 @@ public abstract class MixinTimelineCurves {
     private static boolean obsidian$curveControls(String label, int[] type, String[] names, Operation<Boolean> original) {
         boolean changed = original.call(label, type, names);
         if (obsidian$editingHasCurve()) {
-            ImGui.textDisabled("Custom curve, edited in the Graph Editor");
+            ImGui.textDisabled("Custom curve, edited in the Curve Editor");
         }
         if (ImGui.button("Edit curve")) {
-            GraphEditorWindow.requestFocus();
+            CurveEditorWindow.requestFocus();
             ImGui.closeCurrentPopup();
         }
         return changed;
