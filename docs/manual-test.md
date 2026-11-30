@@ -79,4 +79,6 @@ Add a few tracks (e.g. Camera, FOV, Time of day) with keyframes, some on the sam
 
 ## Custom curves
 
-- PR A (curve math) has no in-game effect yet: nothing to test beyond the baseline. Later PRs (B: curves applied to playback/export, C: graph editor) add their checks here.
+- PR A (curve math) and PR B (curves on keyframes) have no editor UI yet; PR C (graph editor) adds the interactive checks.
+- PR B regression check: open an existing project made before this change; every track plays, scrubs and exports exactly as before (no keyframe has a custom curve yet, so nothing should change).
+- PR B runtime self-test (Linux dev only): `SCREEN=editor CURVE_TEST=1 XDO="sleep 45" scripts/ui-screenshot.sh out.png`, then run again without the sleep; every `CURVE-TEST` line in `run/logs/latest.log` must say PASS.

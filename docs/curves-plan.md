@@ -49,13 +49,16 @@ A value graph (real X/Y/FOV values with tangents) comes later, together with Cha
 - Timing graph first (A -> C), value graph later (D -> E).
 - Overshooting presets (Back, elastic-style) are allowed; the UI warns on Time of Day and Speed tracks.
 - Without Obsidian, a segment falls back to the keyframe's normal Flashback preset (the file still opens).
+- A keyframe's custom curve always defines its outgoing segment, even if its preset is Hold, Smooth or Hermite; the
+  preset only shapes the incoming segment and the without-Obsidian fallback. The fallback preset is only adjusted
+  when the keyframe's incoming (left) side can stay exactly the same, so the previous segment never changes.
 
 ## Work
 
 | PR | Scope | Size |
 |---|---|---|
 | **A: Curve math** | Pure `dev.obsidian.curve`: `CubicBezierEase` (time -> progress solver: Newton + bisection), validation, array/string encoding, polyline sampling for drawing, `EasePreset` (linear, CSS ease, sine/cubic/quint/expo in/out/in-out, back in/out/in-out). Unit tests. | S |
-| **B: Data + evaluation** | Mixin field on `Keyframe` for the ease; copied by all 11 `copy()` methods (one mixin over every type); saved as `"obsidian_ease"` in keyframe JSON; hook in `createKeyframeChange` so a keyframe with an ease uses it for its outgoing segment (Hold respected, real-time warp applied). Edits go through Flashback's undo history. The keyframe keeps a normal preset as fallback. | M |
+| **B: Data + evaluation** (done) | Transient mixin field on `Keyframe` (`EaseHolder`); copied by all 11 `copy()` methods; saved as `"obsidian_ease": [x1, y1, x2, y2]` by the base `Keyframe.TypeAdapter` **and** all 11 per-type adapters (Gson uses the runtime type's adapter for map values, e.g. editor states); hook at the head of `createKeyframeChange` so a keyframe with a curve shapes its outgoing segment (real-time warp applied). `CurveKeyframes.set` picks a fallback preset only when the keyframe's incoming side can stay identical (`FallbackPreset`). Verified at runtime by `DevCurveSelfTest`. Edits through Flashback's undo history are PR C's job. | M |
 | **C: Graph Editor v1 (timing)** | In the Graph Editor tab: the selected keyframe's outgoing curve on a 0-1 grid, two draggable handles, preset buttons, numeric fields, preview dot; "Apply to all selected" (works with master keyframes); "Custom" entry in Flashback's interpolation dropdown opening the tab; marker on keyframes with a custom curve; overshoot warning on Time of Day / Speed. | M-L |
 | **D: Value graph (read-only)** | Second graph mode: actual values over time for selected tracks (FOV, time of day, camera X/Y/Z/yaw/pitch/roll, ...), sampled through `applyKeyframes` like the camera path preview, synced to timeline zoom and playhead. | M |
 | **E: Editable value curves** | Per-channel tangents; needs per-channel evaluation per type. Do it with Channel Camera. The planned FOV curve editor becomes part of C + E. | L |

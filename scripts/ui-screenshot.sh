@@ -3,7 +3,7 @@
 # Usage: scripts/ui-screenshot.sh <output.png> [down-presses] [WIDTHxHEIGHT] [gui-scale, 0 = auto]
 # Set SCREEN=editor to screenshot the Flashback editor (records a test replay on first run; slow).
 # Editor extras: TRACKS=n adds test tracks, TAB=graph|timeline selects that tab, XDO="..." runs extra
-# xdotool steps before the shot (e.g. XDO="mousemove 1595 740 mousedown 1 mousemove 1595 820 mouseup 1").
+# xdotool steps before the shot; CURVE_TEST=1 runs the custom-curve runtime self-test (see the log) (e.g. XDO="mousemove 1595 740 mousedown 1 mousemove 1595 820 mouseup 1").
 # Linux only (needs xvfb-run and ImageMagick's `import`). Intended for Claude Code / CI-style UI review.
 set -euo pipefail
 OUT="$(realpath -m "$1")"; DOWN="${2:-0}"; SIZE="${3:-1280x720}"; SCALE="${4:-0}"
@@ -17,7 +17,7 @@ if [ "${SCREEN:-replays}" = editor ] && [ ! -f run/flashback/replays/obsidian-de
   echo "Recording test replay (first run only)..."
   OBSIDIAN_DEV_SCREEN=editor timeout 600 xvfb-run -a -s "-screen 0 ${SIZE}x24" ./gradlew --no-daemon -q runClient > "$LOG" 2>&1 || true
 fi
-export OBSIDIAN_DEV_SCREEN="${SCREEN:-replays}" OBSIDIAN_DEV_DOWN="$DOWN" OBSIDIAN_DEV_TRACKS="${TRACKS:-0}" OBSIDIAN_DEV_TAB="${TAB:-}" XDO="${XDO:-}"
+export OBSIDIAN_DEV_SCREEN="${SCREEN:-replays}" OBSIDIAN_DEV_DOWN="$DOWN" OBSIDIAN_DEV_TRACKS="${TRACKS:-0}" OBSIDIAN_DEV_TAB="${TAB:-}" XDO="${XDO:-}" OBSIDIAN_DEV_CURVE_TEST="${CURVE_TEST:-0}"
 if [ "$OBSIDIAN_DEV_SCREEN" = editor ]; then READY="Dev hook: editor opened"; WAIT=900; SETTLE=10; else READY="Dev hook: replay browser opened"; WAIT=180; SETTLE=6; fi
 export READY WAIT SETTLE
 xvfb-run -a -s "-screen 0 ${SIZE}x24" bash -c '
