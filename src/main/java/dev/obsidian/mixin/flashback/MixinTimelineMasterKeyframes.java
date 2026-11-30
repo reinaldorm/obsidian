@@ -52,6 +52,7 @@ public abstract class MixinTimelineMasterKeyframes {
     @Shadow private static boolean enableKeyframeMovement;
     @Shadow private static int grabbedKeyframeTick;
     @Shadow private static int grabbedKeyframeTrack;
+    @Shadow private static org.joml.Vector2f dragSelectOrigin;
 
     @Shadow
     private static int replayTickToTimelineX(int tick) {
@@ -128,8 +129,12 @@ public abstract class MixinTimelineMasterKeyframes {
             t -> x + replayTickToTimelineX(t), mouseX, MasterKeyframeOverlay.radius());
 
         if (tick < 0) {
-            if (left && !ReplayUI.isCtrlOrCmdDown()) {
-                selectedKeyframesList.clear();
+            if (left) {
+                // Empty spot in the strip: start Flashback's box selection here (Ctrl keeps the current selection).
+                if (!ReplayUI.isCtrlOrCmdDown()) {
+                    selectedKeyframesList.clear();
+                }
+                dragSelectOrigin = new org.joml.Vector2f(mouseX, mouseY);
             }
             return;
         }
@@ -143,7 +148,17 @@ public abstract class MixinTimelineMasterKeyframes {
             MasterKeyframeOverlay.setMenuTick(tick);
             ImGui.openPopup(MasterKeyframeOverlay.MENU_ID);
         } else if (left) {
-            obsidian$selectAllAt(tick, ReplayUI.isCtrlOrCmdDown());
+            boolean ctrl = ReplayUI.isCtrlOrCmdDown();
+            boolean alreadySelected = obsidian$allSelectedAt(tick);
+            if (ctrl && alreadySelected) {
+                obsidian$deselectAllAt(tick); // Ctrl+click toggles, like Flashback does for keyframes
+                return;
+            }
+            if (!alreadySelected) {
+                obsidian$selectAllAt(tick, ctrl);
+            }
+            // When the master's keyframes are already selected, keep the whole selection (e.g. several masters) so
+            // the drag moves all of it, just like grabbing an already-selected keyframe in Flashback.
             List<Integer> tracks = MasterKeyframes.tracksAt(tick, obsidian$trackTicks());
             // Start Flashback's own drag, exactly as if a selected keyframe at this tick was grabbed.
             grabbedKeyframe = true;
@@ -183,6 +198,34 @@ public abstract class MixinTimelineMasterKeyframes {
             ticks.add(track.keyframesByTick.keySet());
         }
         return ticks;
+    }
+
+    /** Whether every keyframe at {@code tick} (all tracks) is currently selected. */
+    private static boolean obsidian$allSelectedAt(int tick) {
+        List<Integer> tracks = MasterKeyframes.tracksAt(tick, obsidian$trackTicks());
+        if (tracks.isEmpty()) {
+            return false;
+        }
+        for (int trackIndex : tracks) {
+            boolean found = false;
+            for (SelectedKeyframes selected : selectedKeyframesList) {
+                if (selected.trackIndex() == trackIndex && selected.keyframeTicks().contains(tick)) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static void obsidian$deselectAllAt(int tick) {
+        for (SelectedKeyframes selected : selectedKeyframesList) {
+            selected.keyframeTicks().remove(tick);
+        }
+        selectedKeyframesList.removeIf(selected -> selected.keyframeTicks().isEmpty());
     }
 
     /** Puts every keyframe at {@code tick} (all tracks) into Flashback's selection; {@code add} keeps the rest. */
