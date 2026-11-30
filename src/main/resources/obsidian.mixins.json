@@ -6,6 +6,11 @@
   "client": [
     "MixinMinecraft",
     "flashback.MixinFlashback",
+    "flashback.MixinKeyframe",
+    "flashback.MixinKeyframeCopy",
+    "flashback.MixinKeyframeSubtypeAdapters",
+    "flashback.MixinKeyframeTrack",
+    "flashback.MixinKeyframeTypeAdapter",
     "flashback.MixinReplayUI",
     "flashback.MixinReplayUIDefaults",
     "flashback.MixinTimelineLayout",
