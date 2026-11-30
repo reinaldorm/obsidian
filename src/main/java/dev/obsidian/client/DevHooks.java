@@ -7,7 +7,8 @@ import com.moulberry.flashback.state.EditorScene;
 import com.moulberry.flashback.state.EditorState;
 import com.moulberry.flashback.state.EditorStateManager;
 import com.moulberry.flashback.state.KeyframeTrack;
-import dev.obsidian.client.editor.GraphEditorWindow;
+import dev.obsidian.client.editor.CurveEditorWindow;
+import dev.obsidian.client.editor.TimelineDock;
 import com.moulberry.flashback.screen.select_replay.SelectReplayScreen;
 import dev.obsidian.ObsidianClient;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -41,7 +42,7 @@ import java.util.stream.Stream;
  *       If that replay doesn't exist yet, create a test world, record a few seconds, save it and quit; the next
  *       launch then opens it.</li>
  *   <li>{@code OBSIDIAN_DEV_TRACKS=n}: in editor mode, add {@code n} test FOV tracks with keyframes.</li>
- *   <li>{@code OBSIDIAN_DEV_TAB=graph|timeline}: in editor mode, select that tab.</li>
+ *   <li>{@code OBSIDIAN_DEV_TAB=curve|timeline}: in editor mode, open the Curve Editor or select the Timeline tab.</li>
  *   <li>{@code OBSIDIAN_DEV_CURVE_TEST=1}: in editor mode, run {@link DevCurveSelfTest} (logs CURVE-TEST lines).</li>
  *   <li>{@code OBSIDIAN_DEV_DOWN=n}: press the down arrow {@code n} times once the replay browser has loaded.</li>
  * </ul>
@@ -162,10 +163,10 @@ public final class DevHooks {
                         DevCurveSelfTest.run();
                     }
                     String tab = System.getenv("OBSIDIAN_DEV_TAB");
-                    if ("graph".equals(tab)) {
-                        GraphEditorWindow.requestFocus();
+                    if ("curve".equals(tab)) {
+                        CurveEditorWindow.requestFocus();
                     } else if ("timeline".equals(tab)) {
-                        GraphEditorWindow.requestTimelineFocus();
+                        TimelineDock.requestTimelineFocus();
                     }
                     ObsidianClient.LOGGER.info("Dev hook: editor opened");
                     phase = Phase.DONE;

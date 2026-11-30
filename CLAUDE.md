@@ -42,10 +42,11 @@ Flashback editor; first run records `run/flashback/replays/obsidian-dev.zip`) (u
 ImageMagick) at GUI scale 2 and 3, and compare against the reference before opening the PR. Draw vanilla screens with
 `client.ui.UiDraw` (rounded shapes, Sora font faces); ImGui with `client.editor.ObsidianWidgets` and
 `ui.ImColors.abgr(...)` (ImGui colors are ABGR); colors always from `ui.Palette`.
-Timeline-area editors (graph editors, future curve tools) are ImGui windows docked as tabs next to the
-Timeline: follow `client.editor.GraphEditorWindow` (render after `TimelineWindow.render()`, dock with
-`setNextWindowDockID(timelineDockId, FirstUseEver)`). Editor screenshot extras: `TRACKS=n`, `TAB=graph`,
-`XDO="<xdotool steps>"`.
+Timeline-area editors (the value Graph Editor, future time-based tools) are ImGui windows docked as tabs next to
+the Timeline: render after `TimelineWindow.render()` and dock with
+`setNextWindowDockID(TimelineDock.dockId(), FirstUseEver)`. Tool panels that aren't time-based (the segment
+Curve Editor) float by default and can be docked anywhere (`client.editor.CurveEditorWindow`). Editor screenshot
+extras: `TRACKS=n`, `TAB=curve|timeline`, `XDO="<xdotool steps>"`, `CURVE_TEST=1`.
 
 ## Workflow
 

@@ -17,11 +17,13 @@
     "flashback.MixinReplayUI",
     "flashback.MixinReplayUIDefaults",
     "flashback.MixinTimelineClipboard",
+    "flashback.MixinTimelineCurves",
     "flashback.MixinTimelineLayout",
     "flashback.MixinTimelineMasterKeyframes",
     "flashback.MixinTimelineWindow",
     "flashback.MixinVisualsWindow",
-    "flashback.SelectReplayScreenAccessor"
+    "flashback.SelectReplayScreenAccessor",
+    "flashback.TimelineWindowAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

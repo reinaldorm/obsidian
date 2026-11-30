@@ -55,8 +55,7 @@ Open any replay in the editor.
 - [ ] With enough tracks to scroll, the header stays at the top; tracks scroll underneath without showing through, on both the name column and the keyframe area.
 - [ ] Track names still line up with their keyframe rows; clicking, dragging and box-selecting keyframes hits the right track (including after scrolling).
 - [ ] Scene dropdown still switches, creates, renames and deletes scenes.
-- [ ] The timeline's top strip shows "Timeline" and "Graph Editor" tabs; switching back and forth works and the timeline keeps playing/state.
-- [ ] Graph Editor shows a grid with a "Graph editor" placeholder message.
+- [ ] The timeline's top strip is a tab bar; extra timeline-area tabs (the value Graph Editor, PR D) dock there.
 - [ ] Restarting the game keeps the tab layout (ImGui remembers it).
 
 ## Master keyframes
@@ -79,9 +78,23 @@ Add a few tracks (e.g. Camera, FOV, Time of day) with keyframes, some on the sam
 
 ## Custom curves
 
-- PR A (curve math) and PR B (curves on keyframes) have no editor UI yet; PR C (graph editor) adds the interactive checks.
 - PR B regression check: open an existing project made before this change; every track plays, scrubs and exports exactly as before (no keyframe has a custom curve yet, so nothing should change).
 - PR B runtime self-test (Linux dev only): `SCREEN=editor CURVE_TEST=1 XDO="sleep 45" scripts/ui-screenshot.sh out.png`, then run again without the sleep; every `CURVE-TEST` line in `run/logs/latest.log` must say PASS.
+
+### Curve editor (PR C)
+
+- [ ] Select a keyframe that has a next keyframe, right-click it and choose Edit curve: the Curve Editor opens as a floating window (drag its title to dock it anywhere, e.g. next to the Timeline; close it with its X): Flashback's current preset shows as a dashed curve with grey handles; the strip under the graph says "Flashback preset".
+- [ ] Click a preset tile (e.g. Back out): the curve updates, the tile turns purple, the strip shows the four values and a reset icon; playing the replay shows the new motion.
+- [ ] Drag a handle: it stays under the cursor (also above 100% / below 0%), the viewport updates live; Shift gives finer movement; one Ctrl+Z (inside the Curve Editor) undoes the whole drag, Ctrl+Y redoes it.
+- [ ] After releasing a handle the graph doesn't rescale or jump.
+- [ ] Drag the divider between graph and presets: the graph resizes (between ~30% and 85% of the width); preset tiles reflow.
+- [ ] Select several keyframes (or click a master): the strip says "N segments" and edits apply to all of them.
+- [ ] The reset icon (tooltip "Use the Flashback preset again") removes the custom curve.
+- [ ] Time of day or Speed track with an overshooting curve shows the warning icon with an explanation on hover.
+- [ ] Timeline: keyframes with a custom curve show a small curve preview to their right.
+- [ ] Right-click a keyframe: "Edit curve" opens (or reopens) the Curve Editor; with a custom curve the popup says so; choosing a different Type there removes the custom curve.
+- [ ] Empty states: nothing selected / last keyframe on a track / non-blending keyframes (e.g. audio) each show a clear message.
+- [ ] Export a short clip with a custom curve: the video matches the preview.
 
 ## Timeline clipboard
 

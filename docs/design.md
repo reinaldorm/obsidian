@@ -125,6 +125,15 @@ darker purple, so the strip stays calm; selected (every keyframe at its tick is 
 Right-click menu: "Delete all" and "Copy all" only, each with its icon on the right (trash, copy). One master per
 tick that holds any keyframe; never shown for empty ticks.
 
+**Curve Editor.** Floating tool window (dockable anywhere), opened from "Edit curve". Left (about 60% by default, resizable with a divider between 30% and 85%):
+graph well (`bg.base`, 6 px radius) with `line.grid` quarter lines, `line.strong` 0%/100% and 0/1 edges, headroom
+above 100% and below 0% for overshoot, the curve in `accent` (custom) or dashed `text.muted` (Flashback's preset),
+handle lines in `text.muted`, handles as white dots with an accent ring on hover/drag (grey "ghost" handles before
+customizing), and a looping `accent.hover` preview dot. The scale freezes during a drag and only grows while the
+same segments are edited. Under the graph: one slim strip with the values (read-only), the selection count, an
+overshoot warning icon when relevant and a reset icon button; no other details. Right: preset tiles (`control`
+squares drawing their curve, label underneath, active tile `accent.dim`), linear plus in and out variants only.
+
 **Status bar.** Bottom strip on `bg.surface`. Left: a one-line contextual hint in `text.muted`
 ("Camera 1 track: click to select or drag its name to reorder."). Right: small metrics.
 
