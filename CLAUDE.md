@@ -56,5 +56,7 @@ Timeline: follow `client.editor.GraphEditorWindow` (render after `TimelineWindow
 
 ## Planned features (ported from an earlier discarded fork)
 
-1. FOV curve editor — detached Bezier graph editor with easing presets.
+1. Custom curves — timing graph (cubic Bezier eases per keyframe segment) in the Graph Editor tab, then value
+   curves. Full analysis, decisions and PR breakdown (A-E): [`docs/curves-plan.md`](docs/curves-plan.md). The
+   earlier "FOV curve editor" idea is folded into this.
 2. Channel Camera — independent X/Y/Z/yaw/pitch/roll keyframe tracks layered over existing camera tracks. Hooks deep into `MinecraftKeyframeHandler`, `EditorState`, `TimelineWindow`, `CameraPath`; design carefully.

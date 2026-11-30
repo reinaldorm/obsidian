@@ -76,3 +76,7 @@ Add a few tracks (e.g. Camera, FOV, Time of day) with keyframes, some on the sam
 - [ ] Clicking empty space in the master strip clears the selection and never selects keyframes on the first track.
 - [ ] Alt-drag (scale) and Shift-drag (snap) still work when started from a master.
 - [ ] Masters behave when scrolled, zoomed in/out, and with the timeline at different heights.
+
+## Custom curves
+
+- PR A (curve math) has no in-game effect yet: nothing to test beyond the baseline. Later PRs (B: curves applied to playback/export, C: graph editor) add their checks here.
