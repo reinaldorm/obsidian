@@ -79,9 +79,23 @@ Add a few tracks (e.g. Camera, FOV, Time of day) with keyframes, some on the sam
 
 ## Custom curves
 
-- PR A (curve math) and PR B (curves on keyframes) have no editor UI yet; PR C (graph editor) adds the interactive checks.
 - PR B regression check: open an existing project made before this change; every track plays, scrubs and exports exactly as before (no keyframe has a custom curve yet, so nothing should change).
 - PR B runtime self-test (Linux dev only): `SCREEN=editor CURVE_TEST=1 XDO="sleep 45" scripts/ui-screenshot.sh out.png`, then run again without the sleep; every `CURVE-TEST` line in `run/logs/latest.log` must say PASS.
+
+### Graph editor (PR C)
+
+- [ ] Select a keyframe that has a next keyframe, open the Graph Editor tab: it shows "Segment curve", the track and ticks, and Flashback's current preset as a dashed curve with grey handles.
+- [ ] Switching to the Graph Editor tab keeps the timeline selection.
+- [ ] Click a preset (e.g. Back Out): the curve updates, the button turns purple, the values fill in; playing the replay shows the new motion (overshoot for Back).
+- [ ] Drag a handle: the curve and the viewport update live; one Ctrl+Z (inside the Graph Editor) undoes the whole drag, Ctrl+Y redoes it.
+- [ ] Edit x1/y1/x2/y2 by dragging the number fields: same live update and one undo step.
+- [ ] Select several keyframes (or click a master): the panel says "N segments selected" and edits apply to all of them.
+- [ ] "Use Flashback preset" removes the custom curve; the dashed Flashback curve comes back.
+- [ ] Time of day or Speed track with an overshooting curve shows the warning.
+- [ ] Timeline: keyframes with a custom curve show a small curve preview to their right.
+- [ ] Right-click a keyframe: "Edit curve" opens the Graph Editor; with a custom curve the popup says so; choosing a different Type there removes the custom curve.
+- [ ] Empty states: nothing selected / last keyframe on a track / non-blending keyframes (e.g. audio) each show a clear message.
+- [ ] Export a short clip with a custom curve: the video matches the preview.
 
 ## Timeline clipboard
 
