@@ -95,6 +95,22 @@ Add a few tracks (e.g. Camera, FOV, Time of day) with keyframes, some on the sam
 - [ ] Right-click a keyframe: "Edit curve" opens (or reopens) the Curve Editor; with a custom curve the popup says so; choosing a different Type there removes the custom curve.
 - [ ] Empty states: nothing selected / last keyframe on a track / non-blending keyframes (e.g. audio) each show a clear message.
 - [ ] Export a short clip with a custom curve: the video matches the preview.
+- [ ] The Curve Editor is closed when the editor opens; it only appears from "Edit curve".
+
+### Value Graph Editor (PR D)
+
+- [ ] A "Graph Editor" tab sits next to "Timeline" in the timeline's tab bar (on a fresh layout; an existing layout keeps where you put it).
+- [ ] With nothing selected it says "Select keyframes in the Timeline to see their values over time."
+- [ ] Select keyframes on a camera track and open the tab: the left list shows the track with X, Y, Z, Yaw, Pitch, Roll, each with a colored dot and its value at the playhead; the graph shows one colored curve per channel with square points at the keyframes (selected keyframes white with a purple ring).
+- [ ] The curves match playback: Linear/Ease/Smooth/Hermite segments, a Hold step (flat, then a vertical jump), and a custom curve (e.g. Back out overshoot) all look like the camera moves. Before the first and after the last keyframe a dashed line shows the held value.
+- [ ] FOV, Time of Day, Speed (shown as 1x, 2x...), Camera Shake, Orbit and Entity tracking tracks show their values; Audio/Freeze tracks say "No values to graph".
+- [ ] Click a channel row: its curve hides (hollow dot); click again to show. Ctrl-click shows only that channel; Ctrl-click it again shows all.
+- [ ] "Normalize" on: every channel fills the height (labels Min/Max). Off: one shared value axis with numbers.
+- [ ] Hover a keyframe point: tooltip with track, channel, exact value and time.
+- [ ] The time axis matches the Timeline's zoom; the mouse wheel over the graph zooms around the cursor (and the Timeline follows), Shift+wheel pans.
+- [ ] Click or drag in the ruler at the top: the playhead moves there and the replay pauses; dragging backwards jumps on release.
+- [ ] Play the replay: the playhead line moves and the values in the list update.
+- [ ] Ctrl+Z / Ctrl+Y work while the Graph Editor tab is focused.
 
 ## Timeline clipboard
 

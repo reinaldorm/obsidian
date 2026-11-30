@@ -23,6 +23,23 @@ public final class Palette {
     public static final int TEXT_BODY = 0xFFCBC3D8;
     public static final int TEXT_MUTED = 0xFF8D84A1;
 
+    /**
+     * Value Graph Editor channel lines, in order (X, Y, Z, yaw, pitch, roll, ...). Cool, light hues that stay
+     * readable on {@code bg.base}; no red. Only used for graph lines and their legend swatches.
+     */
+    public static final int[] GRAPH_CHANNELS = {
+        0xFFB794F6, // lavender
+        0xFF5EEAD4, // teal
+        0xFF60A5FA, // sky blue
+        0xFFF0ABFC, // orchid
+        0xFFFCD34D, // amber
+        0xFFA3E635, // lime
+    };
+
+    public static int graphChannel(int index) {
+        return GRAPH_CHANNELS[Math.floorMod(index, GRAPH_CHANNELS.length)];
+    }
+
     private Palette() {
     }
 

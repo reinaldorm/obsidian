@@ -8,6 +8,7 @@ import com.moulberry.flashback.state.EditorState;
 import com.moulberry.flashback.state.EditorStateManager;
 import com.moulberry.flashback.state.KeyframeTrack;
 import dev.obsidian.client.editor.CurveEditorWindow;
+import dev.obsidian.client.editor.GraphEditorWindow;
 import dev.obsidian.client.editor.TimelineDock;
 import com.moulberry.flashback.screen.select_replay.SelectReplayScreen;
 import dev.obsidian.ObsidianClient;
@@ -42,7 +43,8 @@ import java.util.stream.Stream;
  *       If that replay doesn't exist yet, create a test world, record a few seconds, save it and quit; the next
  *       launch then opens it.</li>
  *   <li>{@code OBSIDIAN_DEV_TRACKS=n}: in editor mode, add {@code n} test FOV tracks with keyframes.</li>
- *   <li>{@code OBSIDIAN_DEV_TAB=curve|timeline}: in editor mode, open the Curve Editor or select the Timeline tab.</li>
+ *   <li>{@code OBSIDIAN_DEV_TAB=curve|graph|timeline}: in editor mode, open the Curve Editor, show the Graph Editor
+ *   (adds a test camera track and selects every keyframe) or select the Timeline tab.</li>
  *   <li>{@code OBSIDIAN_DEV_CURVE_TEST=1}: in editor mode, run {@link DevCurveSelfTest} (logs CURVE-TEST lines).</li>
  *   <li>{@code OBSIDIAN_DEV_DOWN=n}: press the down arrow {@code n} times once the replay browser has loaded.</li>
  * </ul>
@@ -165,6 +167,9 @@ public final class DevHooks {
                     String tab = System.getenv("OBSIDIAN_DEV_TAB");
                     if ("curve".equals(tab)) {
                         CurveEditorWindow.requestFocus();
+                    } else if ("graph".equals(tab)) {
+                        addGraphTestTrack();
+                        GraphEditorWindow.requestFocus();
                     } else if ("timeline".equals(tab)) {
                         TimelineDock.requestTimelineFocus();
                     }
@@ -174,6 +179,44 @@ public final class DevHooks {
             }
             case DONE -> {
             }
+        }
+    }
+
+    /** A camera track with a varied path (Linear, Ease, Hold and a custom curve), then selects every keyframe. */
+    private static void addGraphTestTrack() {
+        EditorState state = EditorStateManager.getCurrent();
+        if (state == null) {
+            return;
+        }
+        long stamp = state.acquireWrite();
+        try {
+            EditorScene scene = state.getCurrentScene(stamp);
+            KeyframeTrack track = new KeyframeTrack(com.moulberry.flashback.keyframe.types.CameraKeyframeType.INSTANCE);
+            track.customName = "Camera test";
+            track.keyframesByTick.put(10, new com.moulberry.flashback.keyframe.impl.CameraKeyframe(
+                new org.joml.Vector3d(0, 70, 0), 0, 10, 0, com.moulberry.flashback.keyframe.interpolation.InterpolationType.LINEAR));
+            track.keyframesByTick.put(50, new com.moulberry.flashback.keyframe.impl.CameraKeyframe(
+                new org.joml.Vector3d(8, 74, 3), 60, -5, 0, com.moulberry.flashback.keyframe.interpolation.InterpolationType.EASE_IN_OUT));
+            com.moulberry.flashback.keyframe.impl.CameraKeyframe third = new com.moulberry.flashback.keyframe.impl.CameraKeyframe(
+                new org.joml.Vector3d(12, 71, 10), 90, 15, 5, com.moulberry.flashback.keyframe.interpolation.InterpolationType.SMOOTH);
+            dev.obsidian.client.curve.CurveKeyframes.set(third, dev.obsidian.curve.EasePreset.BACK_OUT.curve());
+            track.keyframesByTick.put(90, third);
+            track.keyframesByTick.put(130, new com.moulberry.flashback.keyframe.impl.CameraKeyframe(
+                new org.joml.Vector3d(4, 72, 14), 120, 0, 0, com.moulberry.flashback.keyframe.interpolation.InterpolationType.HOLD));
+            track.keyframesByTick.put(150, new com.moulberry.flashback.keyframe.impl.CameraKeyframe(
+                new org.joml.Vector3d(0, 76, 8), 100, -10, 0, com.moulberry.flashback.keyframe.interpolation.InterpolationType.LINEAR));
+            scene.keyframeTracks.add(0, track);
+            java.util.List<com.moulberry.flashback.editor.SelectedKeyframes> selected =
+                dev.obsidian.mixin.flashback.TimelineWindowAccessor.obsidian$getSelected();
+            selected.clear();
+            for (int i = 0; i < Math.min(2, scene.keyframeTracks.size()); i++) {
+                KeyframeTrack t = scene.keyframeTracks.get(i);
+                selected.add(new com.moulberry.flashback.editor.SelectedKeyframes(t.keyframeType, i,
+                    new it.unimi.dsi.fastutil.ints.IntOpenHashSet(t.keyframesByTick.keySet())));
+            }
+            state.markDirty();
+        } finally {
+            state.release(stamp);
         }
     }
 
