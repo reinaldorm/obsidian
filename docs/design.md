@@ -134,6 +134,19 @@ same segments are edited. Under the graph: one slim strip with the values (read-
 overshoot warning icon when relevant and a reset icon button; no other details. Right: preset tiles (`control`
 squares drawing their curve, label underneath, active tile `accent.dim`), linear plus in and out variants only.
 
+**Graph Editor (value graph).** Timeline tab, After Effects-style. Left: channel list on `bg.surface` (a
+"Normalize" toggle, then per track its name in `text.primary` and one row per channel: colored dot, name in
+`text.body`, value at the playhead right-aligned in `text.muted`; hidden channels get a hollow dot and muted name;
+row hover `bg.raised`). Right: graph well (`bg.base`, 6 px radius) with a ruler band on `bg.toolbar` (time labels
+`text.muted`, `line.strong` baseline), `line.grid` time and value lines, value labels inside the left edge (Min/Max
+when normalized). Curves 1.8 px in the channel colors below; keyframe points are small rounded squares in the channel
+color, selected ones `text.primary` with an `accent` ring; held values before/after the keyframes dashed at ~45%
+alpha. Playhead as on the Timeline (`accent.dim` line, `accent` marker).
+
+**Graph channel colors.** Only for value-graph lines and their legend dots, in channel order (X, Y, Z, yaw, pitch,
+roll, then repeat): lavender `#B794F6`, teal `#5EEAD4`, sky `#60A5FA`, orchid `#F0ABFC`, amber `#FCD34D`, lime
+`#A3E635`. Light, cool hues readable on `bg.base`; still no red.
+
 **Status bar.** Bottom strip on `bg.surface`. Left: a one-line contextual hint in `text.muted`
 ("Camera 1 track: click to select or drag its name to reorder."). Right: small metrics.
 
@@ -185,7 +198,7 @@ squares drawing their curve, label underneath, active tile `accent.dim`), linear
 - Use gradients, shadows, glow, or blur.
 - Use all-caps labels, eyebrow labels, or `→` on buttons.
 - Copy the reference product's name, logo, icons, assets or its red palette.
-- Use red, or any color outside the palette table.
+- Use red, or any color outside the palette table (and the graph channel colors, for graph lines only).
 
 ## Changing this guide
 

@@ -47,7 +47,7 @@ public final class CurveEditorWindow {
     };
 
     private static boolean focusRequested;
-    private static final imgui.moulberry90.type.ImBoolean OPEN = new imgui.moulberry90.type.ImBoolean(true);
+    private static final imgui.moulberry90.type.ImBoolean OPEN = new imgui.moulberry90.type.ImBoolean(false);
 
     /** Fraction of the editor width taken by the graph (the rest holds the presets); dragged with the divider. */
     private static float split = 0.6f;

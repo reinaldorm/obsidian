@@ -7,6 +7,7 @@ import dev.obsidian.client.editor.EditorFonts;
 import dev.obsidian.client.editor.MasterKeyframeOverlay;
 import imgui.moulberry90.ImFontGlyphRangesBuilder;
 import dev.obsidian.client.editor.CurveEditorWindow;
+import dev.obsidian.client.editor.GraphEditorWindow;
 import dev.obsidian.client.editor.TimelineDock;
 import dev.obsidian.client.editor.ObsidianTheme;
 import dev.obsidian.ui.ImColors;
@@ -63,6 +64,7 @@ public abstract class MixinReplayUI {
     @Inject(method = "drawOverlayInternal", at = @At(value = "INVOKE",
         target = "Lcom/moulberry/flashback/editor/ui/windows/TimelineWindow;render()V", shift = At.Shift.AFTER))
     private static void obsidian$renderTimelineTabs(CallbackInfo ci) {
+        GraphEditorWindow.render();
         TimelineDock.applyRequests();
         CurveEditorWindow.render();
     }
