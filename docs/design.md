@@ -118,6 +118,13 @@ stretching to the add button, square "+" add button on the right in `accent` (th
 column, so adding stands out), `bg.surface` behind it with a `line.grid` hairline below. Tracks scroll underneath
 and are clipped at its bottom edge.
 
+**Master keyframe.** In the track list header strip, right of the scene dropdown and "+", above the keyframe area:
+a circle with an "M", centered on its tick. At rest it is muted (`toggle.off` grey-violet fill, `text.body` "M"), not a
+darker purple, so the strip stays calm; selected (every keyframe at its tick is selected) or hovered it turns full `accent` (same purple as
+"+"), with a faint accent guide line down through the tracks on hover (not while dragging). No tooltip.
+Right-click menu: "Delete all" and "Copy all" only, each with its icon on the right (trash, copy). One master per
+tick that holds any keyframe; never shown for empty ticks.
+
 **Status bar.** Bottom strip on `bg.surface`. Left: a one-line contextual hint in `text.muted`
 ("Camera 1 track: click to select or drag its name to reorder."). Right: small metrics.
 

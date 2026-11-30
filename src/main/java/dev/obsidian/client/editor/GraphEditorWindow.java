@@ -20,6 +20,7 @@ public final class GraphEditorWindow {
 
     private static int timelineDockId;
     private static boolean focusRequested;
+    private static boolean timelineFocusRequested;
 
     private GraphEditorWindow() {
     }
@@ -34,7 +35,16 @@ public final class GraphEditorWindow {
         focusRequested = true;
     }
 
+    /** Selects the Timeline tab on the next frame (dev tooling). */
+    public static void requestTimelineFocus() {
+        timelineFocusRequested = true;
+    }
+
     public static void render() {
+        if (timelineFocusRequested) {
+            ImGui.setWindowFocus("###Timeline");
+            timelineFocusRequested = false;
+        }
         if (timelineDockId != 0) {
             ImGui.setNextWindowDockID(timelineDockId, ImGuiCond.FirstUseEver);
         }

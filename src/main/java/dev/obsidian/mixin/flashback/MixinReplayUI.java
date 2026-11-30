@@ -1,7 +1,11 @@
 package dev.obsidian.mixin.flashback;
 
 import com.moulberry.flashback.editor.ui.ReplayUI;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.obsidian.client.editor.EditorFonts;
+import dev.obsidian.client.editor.MasterKeyframeOverlay;
+import imgui.moulberry90.ImFontGlyphRangesBuilder;
 import dev.obsidian.client.editor.GraphEditorWindow;
 import dev.obsidian.client.editor.ObsidianTheme;
 import dev.obsidian.ui.ImColors;
@@ -59,5 +63,14 @@ public abstract class MixinReplayUI {
         target = "Lcom/moulberry/flashback/editor/ui/windows/TimelineWindow;render()V", shift = At.Shift.AFTER))
     private static void obsidian$renderTimelineTabs(CallbackInfo ci) {
         GraphEditorWindow.render();
+    }
+
+    // Flashback only bakes the icon glyphs it uses; add the ones Obsidian's menus need.
+    @WrapOperation(method = "buildMaterialIconRanges", at = @At(value = "INVOKE",
+        target = "Limgui/moulberry90/ImFontGlyphRangesBuilder;buildRanges()[S"))
+    private static short[] obsidian$addIcons(ImFontGlyphRangesBuilder builder, Operation<short[]> original) {
+        builder.addChar(MasterKeyframeOverlay.ICON_COPY.charAt(0));
+        builder.addChar(MasterKeyframeOverlay.ICON_DELETE.charAt(0));
+        return original.call(builder);
     }
 }

@@ -58,3 +58,21 @@ Open any replay in the editor.
 - [ ] The timeline's top strip shows "Timeline" and "Graph Editor" tabs; switching back and forth works and the timeline keeps playing/state.
 - [ ] Graph Editor shows a grid with a "Graph editor" placeholder message.
 - [ ] Restarting the game keeps the tab layout (ImGui remembers it).
+
+## Master keyframes
+
+Add a few tracks (e.g. Camera, FOV, Time of day) with keyframes, some on the same tick.
+
+- [ ] A purple "M" circle sits in the header strip above every tick that has at least one keyframe (a lone keyframe gets one too); none above empty ticks.
+- [ ] Masters are a muted grey-violet at rest and turn full purple when selected or hovered; hovering shows a faint guide line down through the tracks (no tooltip).
+- [ ] While dragging, only Flashback's own tick-offset tooltip shows (nothing from masters).
+- [ ] Click a master: every keyframe at that tick is selected, on all tracks, including disabled/hidden ones; the master turns full purple.
+- [ ] Drag a master: all its keyframes move together and the master follows; Ctrl+Z undoes the move.
+- [ ] Click a master, then drag from one of its keyframes: all of them move (the whole selection), master follows.
+- [ ] Select only some keyframes at a tick (click / Ctrl+click) and drag them away: the master stays above the ones left behind, and a new master appears above the moved ones. Moving them back merges into one master.
+- [ ] Ctrl+click a master adds its keyframes to the current selection.
+- [ ] Right-click a master: menu shows only "Delete all" (trash icon) and "Copy all" (copy icon). Delete all removes them (Ctrl+Z restores); Copy all shows "Copied N keyframe(s)" and Ctrl+V pastes them.
+- [ ] After a master is selected, Delete / Ctrl+C / Ctrl+Z keys act on its keyframes.
+- [ ] Clicking empty space in the master strip clears the selection and never selects keyframes on the first track.
+- [ ] Alt-drag (scale) and Shift-drag (snap) still work when started from a master.
+- [ ] Masters behave when scrolled, zoomed in/out, and with the timeline at different heights.
