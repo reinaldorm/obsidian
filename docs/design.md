@@ -119,8 +119,8 @@ column, so adding stands out), `bg.surface` behind it with a `line.grid` hairlin
 and are clipped at its bottom edge.
 
 **Master keyframe.** In the track list header strip, right of the scene dropdown and "+", above the keyframe area:
-a circle with an "M", centered on its tick. At rest it is dimmed (`accent.dim` fill, "M" at 60% white) so the strip
-stays calm; selected (every keyframe at its tick is selected) or hovered it turns full `accent` (same purple as
+a circle with an "M", centered on its tick. At rest it is muted (`toggle.off` grey-violet fill, `text.body` "M"), not a
+darker purple, so the strip stays calm; selected (every keyframe at its tick is selected) or hovered it turns full `accent` (same purple as
 "+"), with a faint accent guide line down through the tracks on hover (not while dragging). No tooltip.
 Right-click menu: "Delete all" and "Copy all" only, each with its icon on the right (trash, copy). One master per
 tick that holds any keyframe; never shown for empty ticks.

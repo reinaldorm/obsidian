@@ -64,7 +64,7 @@ Open any replay in the editor.
 Add a few tracks (e.g. Camera, FOV, Time of day) with keyframes, some on the same tick.
 
 - [ ] A purple "M" circle sits in the header strip above every tick that has at least one keyframe (a lone keyframe gets one too); none above empty ticks.
-- [ ] Masters are dimmed at rest and turn full purple when selected or hovered; hovering shows a faint guide line down through the tracks (no tooltip).
+- [ ] Masters are a muted grey-violet at rest and turn full purple when selected or hovered; hovering shows a faint guide line down through the tracks (no tooltip).
 - [ ] While dragging, only Flashback's own tick-offset tooltip shows (nothing from masters).
 - [ ] Click a master: every keyframe at that tick is selected, on all tracks, including disabled/hidden ones; the master turns full purple.
 - [ ] Drag a master: all its keyframes move together and the master follows; Ctrl+Z undoes the move.

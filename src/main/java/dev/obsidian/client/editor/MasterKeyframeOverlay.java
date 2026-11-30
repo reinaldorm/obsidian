@@ -91,10 +91,11 @@ public final class MasterKeyframeOverlay {
             if (cx < areaLeft - r || cx > areaRight + r) {
                 continue;
             }
-            // Dimmed at rest so the strip stays calm; full accent when selected or hovered.
+            // Muted grey-violet at rest (the "inactive" tone also used by off toggles) so the strip stays calm;
+            // full accent when selected or hovered.
             boolean active = FRAME.isSelected(tick) || tick == hovered;
-            int fill = active ? (tick == hovered ? Palette.ACCENT_HOVER : Palette.ACCENT) : Palette.ACCENT_DIM;
-            int letter = active ? Palette.TEXT_PRIMARY : Palette.withAlpha(Palette.TEXT_PRIMARY, 0x99);
+            int fill = active ? (tick == hovered ? Palette.ACCENT_HOVER : Palette.ACCENT) : Palette.TOGGLE_OFF;
+            int letter = active ? Palette.TEXT_PRIMARY : Palette.TEXT_BODY;
             draw.addCircleFilled(cx, cy, r, abgr(fill), 24);
             float textW = ImGui.getFont().calcTextSizeAX(fontSize, Float.MAX_VALUE, 0, "M");
             draw.addText(ImGui.getFont(), fontSize, cx - textW / 2f, cy - fontSize / 2f, abgr(letter), "M");
