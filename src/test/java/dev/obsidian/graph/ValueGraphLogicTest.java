@@ -134,6 +134,21 @@ class ValueGraphLogicTest {
         assertTrue(ValueRange.EMPTY.isEmpty());
     }
 
+    @Test
+    void dragDeltasFollowTheAxis() {
+        ValueRange range = new ValueRange(0, 200);
+        assertEquals(5, GraphEdit.valueDelta(10, 0.5, range, false), 1e-9);
+        assertEquals(10, GraphEdit.valueDelta(10, 0.005, range, true), 1e-9);
+        assertEquals(-0.05, GraphEdit.valueDelta(-10, 0.005, new ValueRange(3, 3), true), 1e-9);
+    }
+
+    @Test
+    void boxSelectionAcceptsAnyCornerOrder() {
+        assertTrue(GraphEdit.inBox(5, 5, 10, 10, 0, 0));
+        assertTrue(GraphEdit.inBox(0, 10, 0, 0, 10, 10));
+        assertTrue(!GraphEdit.inBox(11, 5, 0, 0, 10, 10));
+    }
+
     private static boolean contains(double[] values, double v) {
         for (double value : values) {
             if (Math.abs(value - v) < 1e-9) {

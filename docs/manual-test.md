@@ -112,6 +112,17 @@ Add a few tracks (e.g. Camera, FOV, Time of day) with keyframes, some on the sam
 - [ ] Play the replay: the playhead line moves and the values in the list update.
 - [ ] Ctrl+Z / Ctrl+Y work while the Graph Editor tab is focused.
 
+### Value Graph Editor editing (PR E)
+
+- [ ] Click a keyframe point: it turns white with a purple ring; the strip under the graph shows "<track> <channel> at <time>" and a value field. Esc or a click on empty space clears the selection.
+- [ ] Drag the point up/down: the value changes live (curve, viewport, list value); Shift gives finer movement; one Ctrl+Z (in the Graph Editor) undoes the whole drag, Ctrl+Y redoes it.
+- [ ] Type a value in the field and press Enter: the keyframe gets exactly that value (one undo step).
+- [ ] Shift-click adds/removes points; drag on empty space draws a box and selects the points inside (Shift adds). Dragging one selected point moves all of them by the same amount (in normalized mode, by the same fraction of each channel's height). The strip says "N keyframe values selected".
+- [ ] Works with Normalize on and off; the scale doesn't change during a drag (it re-fits after release).
+- [ ] Selected points on blending tracks show tangent handles (grey when the segment uses a Flashback preset, white once it has a custom curve; none on a Hold segment). Drag a handle: the segment's timing reshapes live for every channel of the track (the tooltip says so), the Curve Editor shows the same curve, the timeline shows the custom-curve marker; one Ctrl+Z undoes it.
+- [ ] Edited values persist after saving and reopening the project; FOV stays within 0.1-179.9, Speed above 0, Time of Day whole numbers; Camera Shake X and Y stay linked unless "Split Y/X" is on.
+- [ ] Editing values on a disabled (hidden) track works and the playback ignores it, as for Flashback's own edits.
+
 ## Timeline clipboard
 
 - [ ] Select keyframes on several tracks (e.g. click a master), Ctrl+C, move the playhead, Ctrl+V: they paste at the playhead.

@@ -7,6 +7,7 @@
     "MixinMinecraft",
     "flashback.EditorSceneAccessor",
     "flashback.EditorSceneHistoryAccessor",
+    "flashback.CameraShakeKeyframeAccessor",
     "flashback.EditorStateAccessor",
     "flashback.MixinEditorScene",
     "flashback.MixinFlashback",
@@ -24,6 +25,7 @@
     "flashback.MixinTimelineWindow",
     "flashback.MixinVisualsWindow",
     "flashback.SelectReplayScreenAccessor",
+    "flashback.TickrateKeyframeAccessor",
     "flashback.TimelineWindowAccessor"
   ],
   "injectors": {

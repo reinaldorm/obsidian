@@ -46,6 +46,10 @@ Flashback's progress formula, so it works for every keyframe type and channel wi
 A value graph (real X/Y/FOV values with tangents) comes later, together with Channel Camera.
 
 **Decided:**
+- D/E (decided while building, defaults the user can revisit): value graph rather than speed graph; the segment
+  timing editor stays a separate floating Curve Editor; tangent handles edit the shared per-track timing curve
+  (independent per-channel tangents come with Channel Camera); graph point selection is the Graph Editor's own and
+  doesn't change the Timeline selection, so the shown tracks stay put while editing.
 - Timing graph first (A -> C), value graph later (D -> E).
 - Overshooting presets (Back, elastic-style) are allowed; the UI warns on Time of Day and Speed tracks.
 - Without Obsidian, a segment falls back to the keyframe's normal Flashback preset (the file still opens).
@@ -61,7 +65,7 @@ A value graph (real X/Y/FOV values with tangents) comes later, together with Cha
 | **B: Data + evaluation** (done) | Transient mixin field on `Keyframe` (`EaseHolder`); copied by all 11 `copy()` methods; saved as `"obsidian_ease": [x1, y1, x2, y2]` by the base `Keyframe.TypeAdapter` **and** all 11 per-type adapters (Gson uses the runtime type's adapter for map values, e.g. editor states); hook at the head of `createKeyframeChange` so a keyframe with a curve shapes its outgoing segment (real-time warp applied). `CurveKeyframes.set` picks a fallback preset only when the keyframe's incoming side can stay identical (`FallbackPreset`). Verified at runtime by `DevCurveSelfTest`. Edits through Flashback's undo history are PR C's job. | M |
 | **C: Graph Editor v1 (timing)** (done) | In the Graph Editor tab: the selected keyframe's outgoing curve on a 0-1 grid, two draggable handles, preset buttons, numeric fields, preview dot; "Apply to all selected" (works with master keyframes); "Custom" entry in Flashback's interpolation dropdown opening the tab; marker on keyframes with a custom curve; overshoot warning on Time of Day / Speed. | M-L |
 | **D: Value graph (read-only)** (done) | Graph Editor tab next to the Timeline: actual values over time for selected tracks (FOV, time of day, camera X/Y/Z/yaw/pitch/roll, ...), sampled through `KeyframeTrack.createKeyframeChange` with playback's speed mapping (what `applyKeyframes` does), synced to timeline zoom and playhead; channel list with show/hide/solo, normalized or shared axis. The segment timing editor became the separate floating Curve Editor. | M |
-| **E: Editable value curves** | Per-channel tangents; needs per-channel evaluation per type. Do it with Channel Camera. The planned FOV curve editor becomes part of C + E. | L |
+| **E: Editable value curves** (done) | In the Graph Editor: select points (click, Shift, box) and drag values up/down or type them, one undo step each; tangent handles on selected points edit the segment's timing curve in value space (`SegmentHandles`). Values are per channel; timing stays shared per track until Channel Camera gives each channel its own track. Moving keyframes in time stays in the Timeline. | L |
 
 ## Risks
 
