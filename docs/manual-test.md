@@ -73,6 +73,8 @@ Add a few tracks (e.g. Camera, FOV, Time of day) with keyframes, some on the sam
 - [ ] Right-click a master: menu shows only "Delete all" (trash icon) and "Copy all" (copy icon). Delete all removes them (Ctrl+Z restores); Copy all shows "Copied N keyframe(s)" and Ctrl+V pastes them.
 - [ ] After a master is selected, Delete / Ctrl+C / Ctrl+Z keys act on its keyframes.
 - [ ] Clicking empty space in the master strip clears the selection and never selects keyframes on the first track.
+- [ ] Dragging a box that starts in the master strip selects the keyframes inside it (Ctrl keeps the previous selection).
+- [ ] Select two masters (click, Ctrl+click) and drag either master: every selected keyframe moves together. Ctrl+click a selected master deselects its column.
 - [ ] Alt-drag (scale) and Shift-drag (snap) still work when started from a master.
 - [ ] Masters behave when scrolled, zoomed in/out, and with the timeline at different heights.
 
@@ -130,3 +132,9 @@ Add a few tracks (e.g. Camera, FOV, Time of day) with keyframes, some on the sam
 - [ ] Ctrl+X on a selection removes it and puts it on the clipboard; Ctrl+V pastes it back at the playhead; one Ctrl+Z restores a cut.
 - [ ] Ctrl+X with nothing selected does nothing; Ctrl+X while typing in a text field (e.g. a track name) doesn't touch keyframes.
 - [ ] Pasting into a single track still works and is one undo step, as before.
+
+## Playback shortcut
+
+- [ ] Ctrl+Space (also Ctrl on macOS) plays and pauses, whether the timeline, the Graph Editor or the game view has focus; the camera doesn't move up when pressing it.
+- [ ] At the end of the replay, Ctrl+Space restarts from the beginning (Flashback's own behaviour).
+- [ ] Space alone still flies the camera up; Ctrl+Space while typing in a text field doesn't toggle playback.
