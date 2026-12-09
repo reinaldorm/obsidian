@@ -14,6 +14,8 @@ import com.moulberry.flashback.state.EditorStateManager;
 import com.moulberry.flashback.state.KeyframeTrack;
 import dev.obsidian.ObsidianClient;
 import dev.obsidian.channel.ChannelMask;
+import dev.obsidian.channel.KeyMoves;
+import dev.obsidian.client.channel.ChannelEditing;
 import dev.obsidian.client.channel.ChannelHistory;
 import dev.obsidian.client.channel.ChannelKeyframes;
 import dev.obsidian.client.curve.CurveKeyframes;
@@ -116,6 +118,8 @@ public final class DevChannelSelfTest {
             check("JSON round trip keeps channel curves", EasePreset.EXPO_IN.curve().equals(ChannelKeyframes.eases(back30).get("pitch")));
         });
 
+        keyEdits(state, index);
+
         // Back to linked: exact at every keyframe.
         double[][] separateAtKeys = sampleAtKeys(state, index);
         check("switch back to linked", ChannelHistory.setSeparate(state, index, false));
@@ -126,6 +130,62 @@ public final class DevChannelSelfTest {
         withTrack(state, index, track -> check("undo of linking restores separate mode", ChannelKeyframes.isSeparate(track)));
         // Left separate (x unkeyed at 60, pitch curve at 30) so the next launch can check persistence.
         ObsidianClient.LOGGER.info("CHANNEL-TEST done (run again to check persistence)");
+    }
+
+    /** PR F2: moving, adding and deleting single-channel keys; each step is undone afterwards. */
+    private static void keyEdits(EditorState state, int index) {
+        ValueChannels.Channel yaw = CHANNELS.get(3);
+
+        // Move yaw's key at 90 by +10: a new keyframe at 100 keyed for yaw only, carrying its value.
+        List<KeyMoves.Move> moves = ChannelEditing.plannedMoves(state, index, Map.of(90, Set.of("yaw")), 10);
+        check("a free move is planned", moves != null && moves.size() == 1);
+        check("move yaw 90 -> 100", moves != null && ChannelEditing.moveKeys(state, index, moves, 10));
+        withTrack(state, index, track -> {
+            Keyframe k100 = track.keyframesByTick.get(100);
+            Keyframe k90 = track.keyframesByTick.get(90);
+            check("moved key lands keyed for yaw only", k100 != null && Set.of("yaw").equals(ChannelKeyframes.keyed(k100)));
+            check("moved key keeps its value", k100 != null && Math.abs(yaw.storedIn(k100) - 120) < 1e-3);
+            check("source keyframe stays for the other channels", k90 != null && !ChannelKeyframes.isKeyed(k90, "yaw")
+                && ChannelKeyframes.isKeyed(k90, "x"));
+            check("evaluation reaches the moved key", Math.abs(yaw.valueOf(track.createKeyframeChange(100, null)) - 120) < 1e-3);
+        });
+        undo(state);
+        withTrack(state, index, track -> check("undo of a move restores the keys",
+            !track.keyframesByTick.containsKey(100) && ChannelKeyframes.isKeyed(track.keyframesByTick.get(90), "yaw")));
+
+        // A key carries its own curve when it moves.
+        List<KeyMoves.Move> pitch = ChannelEditing.plannedMoves(state, index, Map.of(30, Set.of("pitch")), 5);
+        check("move pitch 30 -> 35", pitch != null && ChannelEditing.moveKeys(state, index, pitch, 5));
+        withTrack(state, index, track -> check("the channel curve moves with its key",
+            EasePreset.EXPO_IN.curve().equals(ChannelKeyframes.eases(track.keyframesByTick.get(35)).get("pitch"))
+                && !ChannelKeyframes.eases(track.keyframesByTick.get(30)).containsKey("pitch")));
+        undo(state);
+
+        check("a move onto another key of the channel is refused",
+            ChannelEditing.plannedMoves(state, index, Map.of(90, Set.of("yaw")), 30) == null
+                && !ChannelEditing.moveKeys(state, index, List.of(new KeyMoves.Move("yaw", 90)), 30));
+
+        // Adding a key on the curve changes nothing that plays back.
+        double[][] before = sample(state, index);
+        check("add a roll key at 45", ChannelEditing.addKey(state, index, "roll", 45));
+        withTrack(state, index, track -> check("added key is keyed for roll only",
+            Set.of("roll").equals(ChannelKeyframes.keyed(track.keyframesByTick.get(45)))));
+        check("adding a key keeps every value where it was", maxDiff(before, sample(state, index)) < 1e-3);
+        check("adding an existing key does nothing", !ChannelEditing.addKey(state, index, "roll", 45));
+        undo(state);
+        withTrack(state, index, track -> check("undo removes the added keyframe", !track.keyframesByTick.containsKey(45)));
+
+        // Deleting.
+        check("delete yaw's key at 90", ChannelEditing.deleteKeys(state, index, Map.of(90, Set.of("yaw"))) == ChannelEditing.DeleteResult.DELETED);
+        withTrack(state, index, track -> check("deleted key leaves the keyframe for the others",
+            track.keyframesByTick.containsKey(90) && !ChannelKeyframes.isKeyed(track.keyframesByTick.get(90), "yaw")));
+        undo(state);
+        Map<Integer, Set<String>> everyRoll = new java.util.HashMap<>();
+        withTrack(state, index, track -> track.keyframesByTick.keySet().forEach(tick -> everyRoll.put(tick, Set.of("roll"))));
+        check("a channel's last key can't be deleted",
+            ChannelEditing.deleteKeys(state, index, everyRoll) == ChannelEditing.DeleteResult.LAST_KEY);
+        withTrack(state, index, track -> check("the refused delete changed nothing", track.keyframesByTick.size() == 6
+            && track.keyframesByTick.values().stream().allMatch(k -> ChannelKeyframes.isKeyed(k, "roll"))));
     }
 
     private static int addTrack(EditorState state) {
