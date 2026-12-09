@@ -123,6 +123,14 @@ Add a few tracks (e.g. Camera, FOV, Time of day) with keyframes, some on the sam
 - [ ] Edited values persist after saving and reopening the project; FOV stays within 0.1-179.9, Speed above 0, Time of Day whole numbers; Camera Shake X and Y stay linked unless "Split Y/X" is on.
 - [ ] Editing values on a disabled (hidden) track works and the playback ignores it, as for Flashback's own edits.
 
+### Separate channels data (PR F1)
+
+No UI yet, so this is a regression check plus the dev self-test.
+
+- [ ] Open an existing project (made before this change): every track plays, scrubs and exports exactly as before; the Graph Editor shows the same curves.
+- [ ] Edit, drag, copy/paste, undo/redo keyframes on camera and FOV tracks as usual: nothing behaves differently (tracks are only separate once F2's toggle is used).
+- Runtime self-test (Linux dev only): `SCREEN=editor CHANNEL_TEST=1 XDO="sleep 45" scripts/ui-screenshot.sh out.png`, then run again without the sleep; every `CHANNEL-TEST` line in `run/logs/latest.log` must say PASS (switching modes, exact equivalence when every channel is keyed, rebake, undo/redo, self-heal, channel curves, copy, JSON, persistence).
+
 ## Timeline clipboard
 
 - [ ] Select keyframes on several tracks (e.g. click a master), Ctrl+C, move the playhead, Ctrl+V: they paste at the playhead.
