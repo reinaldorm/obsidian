@@ -73,8 +73,35 @@ public final class ValueEditing {
                 if (dragBefore.containsKey(write.key())) {
                     Keyframe keyframe = keyframeAt(scene, write.key());
                     if (keyframe != null) {
-                        write.channel().writeTo(keyframe, write.value());
+                        // On a separate track a value is one channel only (no camera shake X/Y link).
+                        if (dev.obsidian.client.channel.ChannelKeyframes.keyed(keyframe) != null) {
+                            ValueChannels.writeRaw(write.channel(), keyframe, write.value());
+                        } else {
+                            write.channel().writeTo(keyframe, write.value());
+                        }
                     }
+                }
+            }
+            state.markDirty();
+        } finally {
+            state.release(stamp);
+        }
+        refreshReplay();
+    }
+
+    /** Changes the dragged keyframes right away with {@code change} (no undo step yet), e.g. a channel's own curve. */
+    public static void liveApply(java.util.function.Consumer<Keyframe> change) {
+        EditorState state = EditorStateManager.getCurrent();
+        if (state == null || dragBefore.isEmpty()) {
+            return;
+        }
+        long stamp = state.acquireWrite();
+        try {
+            EditorScene scene = state.getCurrentScene(stamp);
+            for (KeyRef key : dragBefore.keySet()) {
+                Keyframe keyframe = keyframeAt(scene, key);
+                if (keyframe != null) {
+                    change.accept(keyframe);
                 }
             }
             state.markDirty();

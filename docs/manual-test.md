@@ -131,6 +131,19 @@ No UI yet, so this is a regression check plus the dev self-test.
 - [ ] Edit, drag, copy/paste, undo/redo keyframes on camera and FOV tracks as usual: nothing behaves differently (tracks are only separate once F2's toggle is used).
 - Runtime self-test (Linux dev only): `SCREEN=editor CHANNEL_TEST=1 XDO="sleep 45" scripts/ui-screenshot.sh out.png`, then run again without the sleep; every `CHANNEL-TEST` line in `run/logs/latest.log` must say PASS (switching modes, exact equivalence when every channel is keyed, rebake, undo/redo, self-heal, channel curves, copy, JSON, persistence).
 
+### Separate channels in the Graph Editor (PR F2)
+
+- [ ] Select keyframes on a camera track: its name in the Graph Editor's channel list has a chain button. Hover: the tooltip explains Linked. Click: the button turns purple with a broken chain ("Separated channels", one Ctrl+Z); the curves don't move. Click again: linked, curves unchanged at every keyframe.
+- [ ] FOV, time of day and other single-value tracks have no chain button.
+- [ ] Separate: double-click the Pitch curve between two keyframes: a Pitch-only key appears there, selected (the timeline gets a keyframe at that tick); other values don't move. Known: the curve's *shape* next to the new key can change a little (the new key uses the interpolation of the keyframe before it), but it passes through the same value there.
+- [ ] Separate: drag a Yaw point sideways: only Yaw's key moves (strip shows "Move +0.70s (14 ticks)"), other values keep their points at the old tick; release commits (one Ctrl+Z restores it). Dragging onto another Yaw key shows the target muted and the strip says it can't move there; releasing does nothing.
+- [ ] Up/down drag still changes values (the first movement decides the axis); Shift is fine for both.
+- [ ] Separate: a selected point's handles edit only that value's curve (white once customized; the tooltip says "this value's own curve"); the other values and the Curve Editor's shared curve are unchanged.
+- [ ] Delete (or Backspace) with Graph Editor focus removes the selected keys: on a separate track just those values' keys (the keyframe stays while another value is keyed there), on a linked track the whole keyframes. Deleting every key of a value shows "Every value needs at least one key..." and changes nothing.
+- [ ] Linked track: sideways drag moves whole keyframes (every value), double-click adds a whole keyframe on the curve.
+- [ ] Save, reopen: separate mode, keys and per-value curves are kept. Open the project in stock Flashback (without Obsidian): the camera still plays the same path.
+- Runtime self-test now also covers moving (value and curve travel with the key, collisions refused), adding and deleting keys.
+
 ## Timeline clipboard
 
 - [ ] Select keyframes on several tracks (e.g. click a master), Ctrl+C, move the playhead, Ctrl+V: they paste at the playhead.
