@@ -10,6 +10,7 @@ import com.moulberry.flashback.keyframe.types.TimelapseKeyframeType;
 import com.moulberry.flashback.state.KeyframeTrack;
 import com.moulberry.flashback.state.RealTimeMapping;
 import dev.obsidian.ObsidianClient;
+import dev.obsidian.client.channel.ChannelKeyframes;
 import dev.obsidian.curve.CubicBezierEase;
 import dev.obsidian.curve.EaseHolder;
 import dev.obsidian.curve.FallbackPreset;
@@ -99,7 +100,7 @@ public final class CurveKeyframes {
         if (lower == null || tick == lower.getKey()) {
             return Result.NOT_HANDLED; // before the first keyframe, or exactly on one
         }
-        CubicBezierEase ease = get(lower.getValue());
+        CubicBezierEase ease = ChannelKeyframes.segmentEase(lower.getValue());
         if (ease == null) {
             return Result.NOT_HANDLED;
         }

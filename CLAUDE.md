@@ -46,7 +46,7 @@ Timeline-area editors (the value Graph Editor, future time-based tools) are ImGu
 the Timeline: render after `TimelineWindow.render()` and dock with
 `setNextWindowDockID(TimelineDock.dockId(), FirstUseEver)`. Tool panels that aren't time-based (the segment
 Curve Editor) float by default and can be docked anywhere (`client.editor.CurveEditorWindow`). Editor screenshot
-extras: `TRACKS=n`, `TAB=curve|graph|timeline`, `XDO="<xdotool steps>"`, `CURVE_TEST=1`.
+extras: `TRACKS=n`, `TAB=curve|graph|timeline`, `XDO="<xdotool steps>"`, `CURVE_TEST=1`, `CHANNEL_TEST=1`.
 
 ## Workflow
 

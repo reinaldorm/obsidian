@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSerializationContext;
 import com.moulberry.flashback.keyframe.Keyframe;
+import dev.obsidian.client.channel.ChannelKeyframes;
 import dev.obsidian.client.curve.CurveKeyframes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -27,6 +28,7 @@ public abstract class MixinKeyframeTypeAdapter {
                                     CallbackInfoReturnable<JsonElement> cir) {
         if (cir.getReturnValue() instanceof JsonObject json) {
             CurveKeyframes.write(src, json);
+            ChannelKeyframes.write(src, json);
         }
     }
 
@@ -36,6 +38,7 @@ public abstract class MixinKeyframeTypeAdapter {
                                    CallbackInfoReturnable<Keyframe> cir) {
         if (cir.getReturnValue() != null) {
             CurveKeyframes.read(cir.getReturnValue(), json);
+            ChannelKeyframes.read(cir.getReturnValue(), json);
         }
     }
 }

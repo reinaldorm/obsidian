@@ -10,6 +10,7 @@
     "flashback.CameraShakeKeyframeAccessor",
     "flashback.EditorStateAccessor",
     "flashback.MixinEditorScene",
+    "flashback.MixinEditorStateLoad",
     "flashback.MixinFlashback",
     "flashback.MixinKeyframe",
     "flashback.MixinKeyframeCopy",
