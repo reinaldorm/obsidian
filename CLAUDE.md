@@ -59,4 +59,6 @@ Timeline: follow `client.editor.GraphEditorWindow` (render after `TimelineWindow
 1. Custom curves — timing graph (cubic Bezier eases per keyframe segment) in the Graph Editor tab, then value
    curves. Full analysis, decisions and PR breakdown (A-E): [`docs/curves-plan.md`](docs/curves-plan.md). The
    earlier "FOV curve editor" idea is folded into this.
-2. Channel Camera — independent X/Y/Z/yaw/pitch/roll keyframe tracks layered over existing camera tracks. Hooks deep into `MinecraftKeyframeHandler`, `EditorState`, `TimelineWindow`, `CameraPath`; design carefully.
+2. Separate channels (Channel Camera) — per-track Linked / Separate mode: each camera/orbit/shake/entity-tracking
+   value gets its own keyframe times and curves, stored as a "keyed" mark on the normal track's keyframes so stock
+   Flashback still opens the project. Decisions and PR breakdown (F1-F3): [`docs/channels-plan.md`](docs/channels-plan.md).
