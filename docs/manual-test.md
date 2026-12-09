@@ -146,6 +146,13 @@ No UI yet, so this is a regression check plus the dev self-test.
 - [ ] Save, reopen: separate mode, keys and per-value curves are kept. Open the project in stock Flashback (without Obsidian): the camera still plays the same path.
 - Runtime self-test now also covers moving (value and curve travel with the key, collisions refused), adding and deleting keys.
 
+### Separate channels in the Timeline and Curve Editor (PR F3)
+
+- [ ] On a separate track, a keyframe where only some values are keyed (e.g. after moving one value's key in the Graph Editor) has a small hole in its middle; fully keyed keyframes and linked tracks look as before.
+- [ ] Hover such a keyframe: the tooltip lists "Keyed here: ..." and "Not keyed: ..."; it doesn't show while a popup covers the keyframe or while dragging.
+- [ ] Right-click it: the popup shows "Only some values are keyed here" and "Key all values here". Click it: the hole goes away, every value keeps its value at that keyframe (the curve between keyframes can change shape a little), one Ctrl+Z restores it. With several keyframes selected, it keys all partly keyed ones in one step. Fully keyed or linked keyframes don't show the button.
+- [ ] Select a keyframe on a separate track and open the Curve Editor: a muted note at the bottom of the graph says the curve applies to values keyed there without their own curve. Linked tracks show no note.
+
 ## Timeline clipboard
 
 - [ ] Select keyframes on several tracks (e.g. click a master), Ctrl+C, move the playhead, Ctrl+V: they paste at the playhead.

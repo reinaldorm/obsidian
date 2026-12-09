@@ -13,6 +13,7 @@ import com.moulberry.flashback.state.EditorSceneHistoryEntry;
 import com.moulberry.flashback.state.EditorState;
 import com.moulberry.flashback.state.EditorStateManager;
 import com.moulberry.flashback.state.KeyframeTrack;
+import dev.obsidian.client.channel.ChannelKeyframes;
 import dev.obsidian.curve.CubicBezierEase;
 import dev.obsidian.curve.EaseHolder;
 import dev.obsidian.mixin.flashback.TimelineWindowAccessor;
@@ -34,8 +35,11 @@ public final class CurveEditing {
                          boolean overshootSensitive) {
     }
 
-    /** What the graph editor should show: editable segments, plus how many keyframes were selected at all. */
-    public record Selection(List<Target> targets, int selectedKeyframes, boolean anyInterpolating) {
+    /**
+     * What the graph editor should show: editable segments, plus how many keyframes were selected at all, and whether
+     * any target is on a track with separate channels (where this shared curve only shapes values without their own).
+     */
+    public record Selection(List<Target> targets, int selectedKeyframes, boolean anyInterpolating, boolean anySeparate) {
         public boolean isEmpty() {
             return this.targets.isEmpty();
         }
@@ -52,12 +56,13 @@ public final class CurveEditing {
     public static Selection selection() {
         EditorState state = EditorStateManager.getCurrent();
         if (state == null) {
-            return new Selection(List.of(), 0, false);
+            return new Selection(List.of(), 0, false, false);
         }
         List<SelectedKeyframes> selected = new ArrayList<>(TimelineWindowAccessor.obsidian$getSelected());
         List<Target> targets = new ArrayList<>();
         int count = 0;
         boolean anyInterpolating = false;
+        boolean anySeparate = false;
         long stamp = state.acquireRead();
         try {
             EditorScene scene = state.getCurrentScene(stamp);
@@ -86,6 +91,7 @@ public final class CurveEditing {
                     String name = track.customName != null ? track.customName : track.keyframeType.name();
                     boolean sensitive = track.keyframeType == TimeOfDayKeyframeType.INSTANCE
                         || track.keyframeType == SpeedKeyframeType.INSTANCE;
+                    anySeparate |= ChannelKeyframes.isSeparate(track);
                     targets.add(new Target(index, tick, next.getKey(), track.keyframeType, name,
                         CurveKeyframes.get(keyframe), keyframe.interpolationType().text(),
                         keyframe.interpolationType().rightSide.name(), next.getValue().interpolationType().leftSide.name(),
@@ -95,7 +101,7 @@ public final class CurveEditing {
         } finally {
             state.release(stamp);
         }
-        return new Selection(targets, count, anyInterpolating);
+        return new Selection(targets, count, anyInterpolating, anySeparate);
     }
 
     /** Sets (or with null, removes) the curve on every target as one undoable step. */

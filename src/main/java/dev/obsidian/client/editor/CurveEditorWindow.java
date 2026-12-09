@@ -192,6 +192,10 @@ public final class CurveEditorWindow {
             draw.addText(gx + gw - ImGui.calcTextSize(note).x - 10 * s, gy + 8 * s, abgr(Palette.TEXT_MUTED), note);
         }
         drawPreview(draw, view, shown, s);
+        if (selection.anySeparate()) {
+            String note = "Separate values: applies to values keyed here without their own curve";
+            draw.addText(gx + 10 * s, gy + gh - ImGui.getFontSize() - 8 * s, abgr(Palette.TEXT_MUTED), note);
+        }
         draw.popClipRect();
         drawHandles(draw, view, custom != null ? custom : starting, custom == null, targets, s);
 

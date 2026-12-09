@@ -21,6 +21,7 @@
     "flashback.MixinReplayUI",
     "flashback.MixinReplayUIDefaults",
     "flashback.MixinTimelineClipboard",
+    "flashback.MixinTimelineChannels",
     "flashback.MixinTimelineCurves",
     "flashback.MixinTimelineLayout",
     "flashback.MixinTimelineMasterKeyframes",

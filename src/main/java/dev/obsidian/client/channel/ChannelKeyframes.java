@@ -67,6 +67,16 @@ public final class ChannelKeyframes {
         return ChannelMask.isKeyed(keyed(keyframe), channel);
     }
 
+    /** True when some, but not all, of the type's channels are keyed on this keyframe (a separate track). */
+    public static boolean isPartial(Keyframe keyframe, KeyframeType<?> type) {
+        return ValueChannels.separable(type) && ChannelMask.isPartial(keyed(keyframe), ValueChannels.ids(type));
+    }
+
+    /** Names of the channels keyed on this keyframe, in channel order. */
+    public static java.util.List<String> keyedNames(Keyframe keyframe, KeyframeType<?> type) {
+        return ValueChannels.of(type).stream().filter(c -> isKeyed(keyframe, c.id())).map(ValueChannels.Channel::name).toList();
+    }
+
     /** A track is separate when it can be and any of its keyframes carries a keyed mark. */
     public static boolean isSeparate(KeyframeTrack track) {
         return isSeparate(track.keyframeType, track.keyframesByTick);

@@ -212,6 +212,53 @@ public final class ChannelEditing {
         return true;
     }
 
+    /**
+     * "Key all values here" for the selected keyframes: every partly keyed one on a separate track becomes keyed for
+     * every channel, at the value it already has there (the curve between keyframes can change shape, as with any new
+     * key). Returns the history entry to
+     * push, or null if no selected keyframe is partly keyed. The caller holds the scene's write lock.
+     */
+    @Nullable
+    public static EditorSceneHistoryEntry keyAllEntry(EditorScene scene, List<com.moulberry.flashback.editor.SelectedKeyframes> selections) {
+        List<EditorSceneHistoryAction> undo = new ArrayList<>();
+        List<EditorSceneHistoryAction> redo = new ArrayList<>();
+        for (var selection : selections) {
+            KeyframeTrack track = trackAt(scene, selection.trackIndex());
+            if (track == null || track.keyframeType != selection.type()) {
+                continue;
+            }
+            Set<String> all = ChannelMask.of(ValueChannels.ids(track.keyframeType));
+            for (int tick : selection.keyframeTicks()) {
+                Keyframe keyframe = track.keyframesByTick.get(tick);
+                if (keyframe == null || !ChannelKeyframes.isPartial(keyframe, track.keyframeType)) {
+                    continue;
+                }
+                Keyframe next = keyframe.copy();
+                ChannelKeyframes.setKeyed(next, all);
+                undo.add(new EditorSceneHistoryAction.SetKeyframe(track.keyframeType, selection.trackIndex(), tick, keyframe.copy()));
+                redo.add(new EditorSceneHistoryAction.SetKeyframe(track.keyframeType, selection.trackIndex(), tick, next));
+            }
+        }
+        return redo.isEmpty() ? null : new EditorSceneHistoryEntry(undo, redo, "Keyed all values");
+    }
+
+    /** Whether any selected keyframe is partly keyed (so "Key all values here" would do something). */
+    public static boolean anyPartial(EditorScene scene, List<com.moulberry.flashback.editor.SelectedKeyframes> selections) {
+        for (var selection : selections) {
+            KeyframeTrack track = trackAt(scene, selection.trackIndex());
+            if (track == null) {
+                continue;
+            }
+            for (int tick : selection.keyframeTicks()) {
+                Keyframe keyframe = track.keyframesByTick.get(tick);
+                if (keyframe != null && ChannelKeyframes.isPartial(keyframe, track.keyframeType)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /** Why a delete can't happen, or null when it can. */
     public enum DeleteResult { DELETED, NOTHING, LAST_KEY }
 
