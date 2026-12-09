@@ -120,6 +120,8 @@ public final class DevChannelSelfTest {
 
         keyEdits(state, index);
 
+        keyAll(state, index);
+
         // Back to linked: exact at every keyframe.
         double[][] separateAtKeys = sampleAtKeys(state, index);
         check("switch back to linked", ChannelHistory.setSeparate(state, index, false));
@@ -186,6 +188,34 @@ public final class DevChannelSelfTest {
             ChannelEditing.deleteKeys(state, index, everyRoll) == ChannelEditing.DeleteResult.LAST_KEY);
         withTrack(state, index, track -> check("the refused delete changed nothing", track.keyframesByTick.size() == 6
             && track.keyframesByTick.values().stream().allMatch(k -> ChannelKeyframes.isKeyed(k, "roll"))));
+    }
+
+    /** PR F3: "Key all values here" keys every value on a partly keyed keyframe at the value it has there. */
+    private static void keyAll(EditorState state, int index) {
+        withTrack(state, index, track -> check("keyframe 60 is partly keyed",
+            ChannelKeyframes.isPartial(track.keyframesByTick.get(60), track.keyframeType)));
+        double[][] before = sampleAtKeys(state, index);
+        var selection = List.of(new com.moulberry.flashback.editor.SelectedKeyframes(CameraKeyframeType.INSTANCE, index,
+            new it.unimi.dsi.fastutil.ints.IntOpenHashSet(new int[] {0, 60})));
+        long stamp = state.acquireWrite();
+        try {
+            EditorScene scene = state.getCurrentScene(stamp);
+            check("key-all offered for a partly keyed keyframe", ChannelEditing.anyPartial(scene, selection));
+            EditorSceneHistoryEntry entry = ChannelEditing.keyAllEntry(scene, selection);
+            check("key-all touches only the partly keyed keyframe", entry != null && entry.redo().size() == 1);
+            if (entry != null) {
+                scene.push(entry);
+            }
+        } finally {
+            state.release(stamp);
+        }
+        withTrack(state, index, track -> check("key-all keys every value",
+            !ChannelKeyframes.isPartial(track.keyframesByTick.get(60), track.keyframeType)
+                && ChannelKeyframes.isKeyed(track.keyframesByTick.get(60), "x")));
+        check("key-all keeps every value at every keyframe", maxDiff(before, sampleAtKeys(state, index)) < 1e-3);
+        undo(state);
+        withTrack(state, index, track -> check("undo of key-all restores the partial key",
+            ChannelKeyframes.isPartial(track.keyframesByTick.get(60), track.keyframeType)));
     }
 
     private static int addTrack(EditorState state) {

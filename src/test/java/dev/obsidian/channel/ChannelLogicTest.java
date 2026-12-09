@@ -99,4 +99,14 @@ class ChannelLogicTest {
             new double[] {1, 2, 30}, new double[] {5, 2, 45});
         assertEquals(List.of("yaw"), edited); // x is keyed already, y unchanged
     }
+
+    @Test
+    void partialMask() {
+        List<String> all = List.of("x", "y", "z");
+        assertFalse(ChannelMask.isPartial(null, all), "no mark = every channel keyed");
+        assertFalse(ChannelMask.isPartial(Set.of("x", "y", "z"), all));
+        assertTrue(ChannelMask.isPartial(Set.of("x"), all));
+        assertTrue(ChannelMask.isPartial(Set.of(), all));
+        assertFalse(ChannelMask.isPartial(Set.of(), List.of()));
+    }
 }

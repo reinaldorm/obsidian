@@ -104,6 +104,7 @@ public abstract class MixinTimelineCurves {
 
     /** A tiny preview of the keyframe's curve just right of it, pointing towards the segment it shapes. */
     private static void obsidian$drawMarker(Keyframe keyframe, ImDrawList list, int size, float midX, float midY, boolean selected) {
+        dev.obsidian.client.channel.TimelineChannelMarks.draw(keyframe, list, size, midX, midY, selected);
         CubicBezierEase ease = CurveKeyframes.get(keyframe);
         if (ease == null) {
             return;

@@ -149,6 +149,7 @@ Linked/Separate: a square chain icon button at the right of a multi-value track'
 `text.body`, hover `bg.raised`; Separate: "link_off" in `text.primary` on an `accent` fill). Separate tracks draw a
 channel's points only where it is keyed. Sideways drag preview: a thin `text.muted` guide from the old point to the
 new one drawn selected; a target that isn't allowed is a hollow `text.muted` square and the strip says why.
+Timeline: a keyframe with only some values keyed gets a small round hole (`bg.base`) in its middle, any shape.
 
 **Graph channel colors.** Only for value-graph lines and their legend dots, in channel order (X, Y, Z, yaw, pitch,
 roll, then repeat): lavender `#B794F6`, teal `#5EEAD4`, sky `#60A5FA`, orchid `#F0ABFC`, amber `#FCD34D`, lime
