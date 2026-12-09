@@ -11,6 +11,7 @@
     "flashback.EditorStateAccessor",
     "flashback.MixinCustomImGuiImplGlfw",
     "flashback.MixinEditorScene",
+    "flashback.MixinEditorStateLoad",
     "flashback.MixinFlashback",
     "flashback.MixinKeyframe",
     "flashback.MixinKeyframeCopy",

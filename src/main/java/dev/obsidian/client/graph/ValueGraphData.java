@@ -8,6 +8,7 @@ import com.moulberry.flashback.state.EditorScene;
 import com.moulberry.flashback.state.EditorState;
 import com.moulberry.flashback.state.KeyframeTrack;
 import com.moulberry.flashback.state.RealTimeMapping;
+import dev.obsidian.client.channel.ChannelKeyframes;
 import dev.obsidian.client.curve.CurveKeyframes;
 import dev.obsidian.curve.CubicBezierEase;
 import dev.obsidian.graph.SampleTicks;
@@ -33,9 +34,13 @@ public final class ValueGraphData {
     /** Samples over a track's whole span, used only to size the vertical axis (independent of zoom). */
     private static final int RANGE_SAMPLES = 160;
 
-    /** One keyframe segment (outgoing segment of the keyframe at {@code startTick}). */
-    public record Segment(int startTick, int endTick, @Nullable CubicBezierEase ease, String startRightSide,
-                          String endLeftSide) {
+    /**
+     * One keyframe segment (outgoing segment of the keyframe at {@code startTick}); {@code startKey}/{@code endKey}
+     * index {@code keyTicks}. On a separate track each channel has its own segments between its keyed keyframes, and
+     * {@code ease} is that channel's own curve, else the shared one (null = Flashback preset).
+     */
+    public record Segment(int startKey, int endKey, int startTick, int endTick, @Nullable CubicBezierEase ease,
+                          String startRightSide, String endLeftSide) {
     }
 
     /**
@@ -46,14 +51,23 @@ public final class ValueGraphData {
      * @param samples      {@code [channel][sample]}
      * @param ranges       per channel: min/max over the whole track (axis sizing, normalization)
      * @param valuesAtTick per channel: value at the playhead (NaN outside the keyframes)
+     * @param separable    the track can switch to separate channels
+     * @param separate     each channel has its own keys and curves
+     * @param keyed        {@code [channel][key]} whether that channel is keyed there (all true when linked)
+     * @param channelSegments per channel: its segments (the same list for every channel when linked)
      */
     public record TrackGraph(int trackIndex, KeyframeType<?> type, String name, boolean interpolating,
                              List<ValueChannels.Channel> channels, int[] keyTicks, boolean[] keySelected,
                              double[][] keyValues, double[] sampleTicks, double[][] samples, ValueRange[] ranges,
-                             double[] valuesAtTick, List<Segment> segments) {
+                             double[] valuesAtTick, List<Segment> segments, boolean separable, boolean separate,
+                             boolean[][] keyed, List<List<Segment>> channelSegments) {
 
         public boolean hasValues() {
             return !this.channels.isEmpty();
+        }
+
+        public boolean isKeyed(int channel, int key) {
+            return this.keyed[channel][key];
         }
     }
 
@@ -149,19 +163,46 @@ public final class ValueGraphData {
         }
 
         boolean interpolating = track.keyframeType.allowChangingInterpolationType();
+        Keyframe[] byKey = keyframes.values().toArray(new Keyframe[0]);
         List<Segment> segments = new ArrayList<>();
-        Map.Entry<Integer, Keyframe> previous = null;
-        for (Map.Entry<Integer, Keyframe> entry : keyframes.entrySet()) {
-            if (previous != null) {
-                Keyframe start = previous.getValue();
-                segments.add(new Segment(previous.getKey(), entry.getKey(), CurveKeyframes.get(start),
-                    start.interpolationType().rightSide.name(), entry.getValue().interpolationType().leftSide.name()));
+        for (int k = 1; k < byKey.length; k++) {
+            segments.add(segment(byKey, keyTicks, k - 1, k, CurveKeyframes.get(byKey[k - 1])));
+        }
+
+        boolean separable = ValueChannels.separable(track.keyframeType) && n > 0;
+        boolean separate = separable && ChannelKeyframes.isSeparate(track);
+        boolean[][] keyed = new boolean[n][keyTicks.length];
+        List<List<Segment>> channelSegments = new ArrayList<>();
+        for (int c = 0; c < n; c++) {
+            String id = channels.get(c).id();
+            if (!separate) {
+                java.util.Arrays.fill(keyed[c], true);
+                channelSegments.add(segments);
+                continue;
             }
-            previous = entry;
+            List<Segment> own = new ArrayList<>();
+            int last = -1;
+            for (int k = 0; k < byKey.length; k++) {
+                keyed[c][k] = ChannelKeyframes.isKeyed(byKey[k], id);
+                if (!keyed[c][k]) {
+                    continue;
+                }
+                if (last >= 0) {
+                    CubicBezierEase ease = ChannelKeyframes.eases(byKey[last]).get(id);
+                    own.add(segment(byKey, keyTicks, last, k, ease != null ? ease : CurveKeyframes.get(byKey[last])));
+                }
+                last = k;
+            }
+            channelSegments.add(own);
         }
 
         return new TrackGraph(index, track.keyframeType, name, interpolating, channels, keyTicks, keySelected, keyValues,
-            sampleTicks, values, ranges, atTick, segments);
+            sampleTicks, values, ranges, atTick, segments, separable, separate, keyed, channelSegments);
+    }
+
+    private static Segment segment(Keyframe[] byKey, int[] keyTicks, int start, int end, @Nullable CubicBezierEase ease) {
+        return new Segment(start, end, keyTicks[start], keyTicks[end], ease,
+            byKey[start].interpolationType().rightSide.name(), byKey[end].interpolationType().leftSide.name());
     }
 
     @Nullable

@@ -145,6 +145,10 @@ alpha. Playhead as on the Timeline (`accent.dim` line, `accent` marker). Selecte
 ring; tangent handles as in the Curve Editor (`text.muted` line, white dot, grey ghost before customizing, accent ring
 on hover/drag); box selection a thin `accent` outline over a faint `accent` fill. Under the graph, one slim strip: the
 selected point's name and a value field, a count for several, or a one-line hint in `text.muted`.
+Linked/Separate: a square chain icon button at the right of a multi-value track's name row (Material "link" in
+`text.body`, hover `bg.raised`; Separate: "link_off" in `text.primary` on an `accent` fill). Separate tracks draw a
+channel's points only where it is keyed. Sideways drag preview: a thin `text.muted` guide from the old point to the
+new one drawn selected; a target that isn't allowed is a hollow `text.muted` square and the strip says why.
 
 **Graph channel colors.** Only for value-graph lines and their legend dots, in channel order (X, Y, Z, yaw, pitch,
 roll, then repeat): lavender `#B794F6`, teal `#5EEAD4`, sky `#60A5FA`, orchid `#F0ABFC`, amber `#FCD34D`, lime

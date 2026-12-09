@@ -76,6 +76,8 @@ public abstract class MixinReplayUI {
         builder.addChar(MasterKeyframeOverlay.ICON_COPY.charAt(0));
         builder.addChar(MasterKeyframeOverlay.ICON_DELETE.charAt(0));
         builder.addChar(CurveEditorWindow.ICON_RESET.charAt(0));
+        builder.addChar(dev.obsidian.client.editor.GraphEditorWindow.ICON_LINK.charAt(0));
+        builder.addChar(dev.obsidian.client.editor.GraphEditorWindow.ICON_UNLINK.charAt(0));
         return original.call(builder);
     }
 }
