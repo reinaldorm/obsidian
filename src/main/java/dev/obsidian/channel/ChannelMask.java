@@ -18,6 +18,11 @@ public final class ChannelMask {
     }
 
     /** An unmodifiable, sorted copy (stable JSON order and equality). */
+    /** Some, but not all, of {@code all} are keyed (null = every channel keyed; an empty {@code all} is never partial). */
+    public static boolean isPartial(@Nullable Set<String> mask, Collection<String> all) {
+        return mask != null && !all.isEmpty() && !mask.containsAll(all);
+    }
+
     public static Set<String> of(Collection<String> channels) {
         return Collections.unmodifiableSet(new TreeSet<>(channels));
     }
