@@ -4,6 +4,9 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+### Changed
+- Now targets Minecraft 1.21.4 (Fabric API 0.119.4+1.21.4) with Flashback 0.39.9's 1.21.4 build; Minecraft 1.21.1 is no longer supported. Every feature works unchanged; thumbnails in the replay browser use 1.21.4's textured-GUI drawing.
+
 ### Added
 - Project scaffold: Fabric 1.21.1 build against Flashback 0.39.9, smoke-test mixin into Flashback's client init, JUnit 5 tests, GitHub Actions build.
 - Redesigned replay browser replacing Flashback's "Select Replay" screen: Obsidian purple/dark theme, thumbnails, details panel, live search, sort by date/name/world/length/size, keyboard navigation, folders, clear empty and incompatible-version states.

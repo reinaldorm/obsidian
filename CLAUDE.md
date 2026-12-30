@@ -4,13 +4,14 @@ Client-side Fabric addon that extends the Flashback replay mod via mixins. Mostl
 
 ## Targets (change only deliberately, all together)
 
-- Minecraft 1.21.1, Fabric Loader 0.16.12, Fabric API 0.115.4+1.21.1, Java 21
-- Flashback **0.39.9 exactly** (`flashback_version` in `gradle.properties`, Modrinth Maven)
+- Minecraft 1.21.4, Fabric Loader 0.16.12, Fabric API 0.119.4+1.21.4, Java 21
+- Flashback **0.39.9 exactly**, its Minecraft 1.21.4 build (`flashback_version` in `gradle.properties`; Modrinth Maven
+  by version id `flashback_modrinth_id`, since every Minecraft build of a release shares the version number)
 - Mojang official mappings (same as Flashback)
 
 ## Commands
 
-- `./gradlew build` — compile, test, produce `build/libs/obsidian-<ver>+mc1.21.1.jar`
+- `./gradlew build` — compile, test, produce `build/libs/obsidian-<ver>+mc1.21.4.jar`
 - `./gradlew test` — JUnit 5 unit tests (no game)
 - `./gradlew runClient` — dev client with Flashback; the user runs this for in-game checks
 
@@ -18,7 +19,8 @@ On Windows use `.\gradlew.bat`.
 
 ## Flashback source reference
 
-Read-only clone at `../flashback-upstream` (branch `1.21`, HEAD = 0.39.9). Use it to find classes/methods to hook.
+Read-only clone at `../flashback-upstream` (branch `1.21.4`, checked out at commit `eac46746` = 0.39.9;
+`git clone --branch 1.21.4 https://github.com/Moulberry/Flashback ../flashback-upstream && git -C ../flashback-upstream checkout eac46746`). Use it to find classes/methods to hook.
 
 **License rule:** Flashback is "All rights reserved, do not redistribute". Never copy Flashback source into this repo, never commit its jar, never shade it. Write original code that calls or mixes into it.
 
