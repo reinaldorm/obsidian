@@ -10,6 +10,15 @@ Claude Code can build and unit-test, but cannot play the game. Run these with `.
 - [ ] Export a few seconds of video; file plays.
 - [ ] No new warnings/errors from `obsidian` in `run/logs/latest.log`.
 
+## Minecraft 1.21.4 port
+
+Run the whole list once on 1.21.4. These are the spots most likely to differ from 1.21.1:
+
+- [ ] `runClient` starts Minecraft 1.21.4 with Flashback 0.39.9 (title screen shows 1.21.4); the log has no mixin errors.
+- [ ] Record a replay, open it: the editor, Visuals panel (including Override Fog Colour), Timeline, Graph Editor and Curve Editor work.
+- [ ] Replay browser thumbnails draw sharp with rounded corners (they use 1.21.4's new textured drawing).
+- [ ] Export a short video; it plays.
+
 ## Replay browser (redesigned "Select Replay" screen)
 
 Open it from the title screen's Flashback replay button (and from the editor's menu: File → open replay list).
@@ -73,6 +82,8 @@ Add a few tracks (e.g. Camera, FOV, Time of day) with keyframes, some on the sam
 - [ ] Right-click a master: menu shows only "Delete all" (trash icon) and "Copy all" (copy icon). Delete all removes them (Ctrl+Z restores); Copy all shows "Copied N keyframe(s)" and Ctrl+V pastes them.
 - [ ] After a master is selected, Delete / Ctrl+C / Ctrl+Z keys act on its keyframes.
 - [ ] Clicking empty space in the master strip clears the selection and never selects keyframes on the first track.
+- [ ] Dragging a box that starts in the master strip selects the keyframes inside it (Ctrl keeps the previous selection).
+- [ ] Select two masters (click, Ctrl+click) and drag either master: every selected keyframe moves together. Ctrl+click a selected master deselects its column.
 - [ ] Alt-drag (scale) and Shift-drag (snap) still work when started from a master.
 - [ ] Masters behave when scrolled, zoomed in/out, and with the timeline at different heights.
 
@@ -158,3 +169,9 @@ No UI yet, so this is a regression check plus the dev self-test.
 - [ ] Ctrl+X on a selection removes it and puts it on the clipboard; Ctrl+V pastes it back at the playhead; one Ctrl+Z restores a cut.
 - [ ] Ctrl+X with nothing selected does nothing; Ctrl+X while typing in a text field (e.g. a track name) doesn't touch keyframes.
 - [ ] Pasting into a single track still works and is one undo step, as before.
+
+## Playback shortcut
+
+- [ ] Ctrl+Space (also Ctrl on macOS) plays and pauses, whether the timeline, the Graph Editor or the game view has focus; the camera doesn't move up when pressing it.
+- [ ] At the end of the replay, Ctrl+Space restarts from the beginning (Flashback's own behaviour).
+- [ ] Space alone still flies the camera up; Ctrl+Space while typing in a text field doesn't toggle playback.

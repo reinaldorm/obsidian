@@ -349,9 +349,9 @@ public class ReplayBrowserScreen extends Screen {
             UiDraw.roundRect(g, x, y, size, size, radius, Palette.BG_RAISED_HOVER);
             return;
         }
-        RenderSystem.enableBlend();
-        g.blit(texture.textureLocation(), Math.round(x), Math.round(y), 0, 0, Math.round(size), Math.round(size), Math.round(size), Math.round(size));
-        RenderSystem.disableBlend();
+        int px = Math.round(size);
+        g.blit(net.minecraft.client.renderer.RenderType::guiTextured, texture.textureLocation(), Math.round(x), Math.round(y),
+            0, 0, px, px, px, px);
         UiDraw.maskCorners(g, Math.round(x), Math.round(y), Math.round(size), Math.round(size), radius, background);
     }
 

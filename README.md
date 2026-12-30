@@ -6,10 +6,10 @@ A client-side Fabric addon that adds extra cinematic tools to [Flashback](https:
 
 | | Version |
 |---|---|
-| Minecraft | 1.21.1 |
+| Minecraft | 1.21.4 |
 | Fabric Loader | 0.16+ |
-| Fabric API | any for 1.21.1 |
-| Flashback | 0.39.9 (exact) |
+| Fabric API | any for 1.21.4 |
+| Flashback | 0.39.9 for Minecraft 1.21.4 (exact) |
 
 Install Flashback separately from Modrinth. Obsidian does not include it.
 
