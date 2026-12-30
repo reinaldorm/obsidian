@@ -31,11 +31,11 @@ configurations {
 }
 
 dependencies {
-    flashbackRaw "maven.modrinth:flashback:${project.flashback_version}"
+    flashbackRaw "maven.modrinth:flashback:${project.flashback_modrinth_id}"
 }
 
 def extractFlashbackNestedJars() {
-    def outDir = layout.buildDirectory.dir("flashback-nested/${project.flashback_version}").get().asFile
+    def outDir = layout.buildDirectory.dir("flashback-nested/${project.flashback_modrinth_id}").get().asFile
     if (!outDir.isDirectory() || !outDir.listFiles().any { it.name.endsWith('.jar') }) {
         def flashbackJar = configurations.flashbackRaw.singleFile
         copy {
@@ -57,8 +57,8 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
     // Flashback: compiled against, present in the dev client, never bundled or redistributed.
-    modCompileOnly "maven.modrinth:flashback:${project.flashback_version}"
-    modLocalRuntime "maven.modrinth:flashback:${project.flashback_version}"
+    modCompileOnly "maven.modrinth:flashback:${project.flashback_modrinth_id}"
+    modLocalRuntime "maven.modrinth:flashback:${project.flashback_modrinth_id}"
     // Flashback's bundled libraries, dev client only (see extractFlashbackNestedJars below).
     modLocalRuntime fileTree(dir: extractFlashbackNestedJars(), include: '*.jar')
 

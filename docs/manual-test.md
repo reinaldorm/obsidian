@@ -10,6 +10,15 @@ Claude Code can build and unit-test, but cannot play the game. Run these with `.
 - [ ] Export a few seconds of video; file plays.
 - [ ] No new warnings/errors from `obsidian` in `run/logs/latest.log`.
 
+## Minecraft 1.21.4 port
+
+Run the whole list once on 1.21.4. These are the spots most likely to differ from 1.21.1:
+
+- [ ] `runClient` starts Minecraft 1.21.4 with Flashback 0.39.9 (title screen shows 1.21.4); the log has no mixin errors.
+- [ ] Record a replay, open it: the editor, Visuals panel (including Override Fog Colour), Timeline, Graph Editor and Curve Editor work.
+- [ ] Replay browser thumbnails draw sharp with rounded corners (they use 1.21.4's new textured drawing).
+- [ ] Export a short video; it plays.
+
 ## Replay browser (redesigned "Select Replay" screen)
 
 Open it from the title screen's Flashback replay button (and from the editor's menu: File → open replay list).

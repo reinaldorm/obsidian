@@ -254,7 +254,7 @@ public final class DevHooks {
             client.createWorldOpenFlows().openWorld(DEV_WORLD, () -> client.setScreen(new TitleScreen()));
             return;
         }
-        GameRules rules = new GameRules();
+        GameRules rules = new GameRules(WorldDataConfiguration.DEFAULT.enabledFeatures());
         rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
         LevelSettings settings = new LevelSettings(DEV_WORLD, GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
             rules, WorldDataConfiguration.DEFAULT);
