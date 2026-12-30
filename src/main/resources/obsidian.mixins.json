@@ -9,6 +9,7 @@
     "flashback.EditorSceneHistoryAccessor",
     "flashback.CameraShakeKeyframeAccessor",
     "flashback.EditorStateAccessor",
+    "flashback.MixinCustomImGuiImplGlfw",
     "flashback.MixinEditorScene",
     "flashback.MixinEditorStateLoad",
     "flashback.MixinFlashback",
@@ -28,7 +29,8 @@
     "flashback.MixinVisualsWindow",
     "flashback.SelectReplayScreenAccessor",
     "flashback.TickrateKeyframeAccessor",
-    "flashback.TimelineWindowAccessor"
+    "flashback.TimelineWindowAccessor",
+    "flashback.TimelineWindowInvoker"
   ],
   "injectors": {
     "defaultRequire": 1
