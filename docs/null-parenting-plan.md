@@ -34,20 +34,34 @@ be moved by a null object."
 
 ### Data
 
-- **Track ids.** Tracks have no stable id (only their index, which changes when tracks are reordered), so every track
-  that takes part gets an Obsidian id (extra JSON field, ignored by stock Flashback).
-- **Null track:** a Camera track marked `"obsidian_role": "null"`. It is saved **disabled** for stock Flashback (so a
-  project opened without Obsidian never uses the null as the camera), and Obsidian keeps its own "enabled" flag.
-- **Child track:** a Camera track with `"obsidian_parent": "<null id>"`.
+- **Marks live on keyframes, not tracks** (changed while building N1). Flashback's undo restores deleted tracks from
+  their keyframes but recreates the track itself empty (no name, no extra fields), so anything stored on the track would
+  be lost by delete + undo. A track's role is read from its keyframes, and the sync stamps every keyframe of a track
+  (new captures included) with the same mark.
+- **Null track:** a Camera track whose keyframes carry `"obsidian_null": "<id>"` (a short random id; tracks have no
+  stable id of their own). It is kept **disabled** (after every change, undo, redo and load), so stock Flashback and
+  Flashback's own playback loop never use the null as the camera; Obsidian also refuses to apply it if it gets enabled.
+  A null needs at least one keyframe (a new null starts with one at the current view).
+- **Child track:** a Camera track whose keyframes carry
+  `"obsidian_parent": {"id": "<null id>", "local": [x, y, z, yaw, pitch, roll], "world": [...]}`.
 - **Child keyframes hold two versions of their value** (the same idea as separate channels' filled-in values):
   - the **normal fields** hold the **world** camera (what Flashback captures, shows in its popup and draws in the path
     preview, and what stock Flashback plays);
-  - an extra `"obsidian_local"` field holds the value **relative to the null** (position in the null's axes, rotation
-    relative to the null's rotation). This is what Obsidian interpolates.
-- World and local are kept in step automatically, inside the same undo step (like F1's rebake):
-  - when Flashback changes a child keyframe (captured a new one, typed a value in the popup, dragged it in time), the
-    local value is recomputed from the new world value and the null's transform at that tick;
-  - when the null's keyframes change, every child keyframe's world value is recomputed from its local value.
+  - `local` holds the value **relative to the null** (position in the null's axes, rotation relative to the null's
+    rotation). This is what Obsidian interpolates. `world` is what Obsidian last wrote into the normal fields, so an
+    edit made outside the sync (a new capture, a typed value, stock Flashback) shows up as a difference.
+- World and local are kept in step automatically, inside the same undo step (like F1's rebake; `ParentSync` simulates
+  each history entry on a scratch copy of the scene, track adds and removes included):
+  - when a child keyframe's world values were edited (captured, typed in the popup, changed in stock Flashback), its
+    local values are recomputed from them and the null's pose at that tick. Position and rotation are decided
+    separately, so typing a new height keeps the rotation relative to the null. On a separate-channels child, editing a
+    world position keys all three local position values there (likewise rotation), since the null's rotation mixes
+    them;
+  - then every child keyframe's world values are recomputed from its local values and the null (moving a keyframe in
+    time keeps its local values, like After Effects);
+  - unchanged scenes produce no fixes, so the history only changes when something moved.
+- Pasted keyframes come without their null or parent mark and take their pasted (world) values, then the sync stamps
+  them with the role of the track they land on.
 
 ### Evaluation
 
@@ -59,8 +73,14 @@ be moved by a null object."
 - **Stock Flashback:** plays the child's world keyframes. That is exact at every keyframe and close in between; it only
   differs where the null moves differently from the camera between two keys.
 - **Camera path preview:** shows the real, composed path (sampled), not just lines between the world keyframes.
-- Before the null's first and after its last keyframe it holds its value, like any track. A child with no null (deleted,
-  disabled) plays its world values.
+- A child plays over the span of its own keyframes **and its null's**, holding its first / last local values outside
+  its own keyframes, so a single keyframe is enough to ride along with a moving null (otherwise the common After Effects
+  use, a static framing on an animated null, wouldn't work). The null holds its first / last pose outside its
+  keyframes. Nothing plays outside both spans.
+- A child whose null is gone (deleted, or turned back into a camera) keeps its link, so undo brings the parenting back,
+  and plays its world values meanwhile.
+- Export plays a JSON copy of the editor state, so the evaluation finds the null in the state being played (recorded
+  at the head of `EditorState.applyKeyframes`), not in the open editor.
 
 ### Editing
 
@@ -85,7 +105,7 @@ be moved by a null object."
 
 | PR | Content | Size |
 |---|---|---|
-| **N1: Data + evaluation** | Track ids, null role, parent link, `obsidian_local` on camera keyframes (fields, `copy()`, JSON); pure transform maths in `dev.obsidian.parent` (compose, inverse, yaw/pitch/roll to quaternion and back, with unit tests); composed evaluation in playback and export; world/local sync at `EditorScene.push` and on load; nulls saved disabled for stock Flashback; `DevParentSelfTest` runtime check. No UI. | L |
+| **N1: Data + evaluation** (done) | Null id and parent link (with local and world values) on camera keyframes (fields, `copy()`, JSON, stripped on paste); pure transform maths in `dev.obsidian.parent` (compose, inverse, yaw/pitch/roll to quaternion and back, with unit tests); composed evaluation in playback and export; world/local sync at `EditorScene.push` and on load; nulls kept disabled; editing operations for N2 (`ParentEditing`: add null, make null / camera, parent, unparent); `DevParentSelfTest` runtime check. No UI. | L |
 | **N2: Timeline + viewport** | Track menu (make null, parent, unparent), null icon and parent name in the track list, composed camera path preview, null marker in the world. | M-L |
 | **N3: Graph Editor + polish** | Local values in the Graph Editor, tooltips and wording, docs. | S-M |
 

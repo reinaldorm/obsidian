@@ -18,6 +18,7 @@ import com.moulberry.flashback.keyframe.impl.TimelapseKeyframe;
 import com.moulberry.flashback.keyframe.impl.TrackEntityKeyframe;
 import dev.obsidian.client.channel.ChannelKeyframes;
 import dev.obsidian.client.curve.CurveKeyframes;
+import dev.obsidian.client.parent.ParentKeyframes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -45,6 +46,7 @@ public abstract class MixinKeyframeSubtypeAdapters {
         if (src instanceof Keyframe keyframe && cir.getReturnValue() instanceof JsonObject json) {
             CurveKeyframes.write(keyframe, json);
             ChannelKeyframes.write(keyframe, json);
+            ParentKeyframes.write(keyframe, json);
         }
     }
 
@@ -54,6 +56,7 @@ public abstract class MixinKeyframeSubtypeAdapters {
         if (cir.getReturnValue() instanceof Keyframe keyframe) {
             CurveKeyframes.read(keyframe, json);
             ChannelKeyframes.read(keyframe, json);
+            ParentKeyframes.read(keyframe, json);
         }
     }
 }

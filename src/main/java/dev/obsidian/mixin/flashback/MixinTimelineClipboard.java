@@ -8,6 +8,7 @@ import com.moulberry.flashback.editor.ui.windows.TimelineWindow;
 import com.moulberry.flashback.playback.ReplayServer;
 import com.moulberry.flashback.state.EditorScene;
 import dev.obsidian.client.editor.HistoryBatch;
+import dev.obsidian.client.parent.ParentKeyframes;
 import imgui.moulberry90.ImGui;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
@@ -57,7 +58,8 @@ public abstract class MixinTimelineClipboard {
         target = "Lcom/google/gson/Gson;fromJson(Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;"))
     private static Object obsidian$beginPasteBatch(Gson gson, String json, Class<?> type, Operation<Object> original) {
         HistoryBatch.begin();
-        return original.call(gson, json, type);
+        // Pasted keyframes become plain keyframes of the track they land on (see ParentKeyframes).
+        return ParentKeyframes.readingClipboard(() -> original.call(gson, json, type));
     }
 
     @Inject(method = "handleKeyPresses", at = @At("RETURN"))

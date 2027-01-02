@@ -162,6 +162,14 @@ No UI yet, so this is a regression check plus the dev self-test.
 - [ ] Right-click it: the popup shows "Only some values are keyed here" and "Key all values here". Click it: the hole goes away, every value keeps its value at that keyframe (the curve between keyframes can change shape a little), one Ctrl+Z restores it. With several keyframes selected, it keys all partly keyed ones in one step. Fully keyed or linked keyframes don't show the button.
 - [ ] Select a keyframe on a separate track and open the Curve Editor: a muted note at the bottom of the graph says the curve applies to values keyed there without their own curve. Linked tracks show no note.
 
+### Null parenting data (PR N1)
+
+No UI yet (nulls are made from PR N2's Timeline menu), so this is a regression check plus the dev self-test.
+
+- [ ] Open an existing project (made before this change): every camera track plays, scrubs and exports exactly as before; keyframe edits, drags, copy/paste and undo/redo behave as before.
+- [ ] Separate channels (Graph Editor chain button) and custom curves still work on camera tracks.
+- Runtime self-test (Linux dev only): `SCREEN=editor PARENT_TEST=1 XDO="sleep 40" scripts/ui-screenshot.sh out.png`, then run again with `PARENT_TEST=1` and no sleep; every `PARENT-TEST` line in `run/logs/latest.log` must say PASS (adding a null, parenting keeps the world motion, moving and turning the null carries the camera, undo/redo, following the null past the camera's last keyframe, typed values and new captures, nulls never drive the camera, export of a copied state, JSON and copy, deleting the null and undoing it, unparenting, persistence).
+
 ## Timeline clipboard
 
 - [ ] Select keyframes on several tracks (e.g. click a master), Ctrl+C, move the playhead, Ctrl+V: they paste at the playhead.
