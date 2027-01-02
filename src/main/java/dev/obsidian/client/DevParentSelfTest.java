@@ -18,7 +18,9 @@ import com.moulberry.flashback.state.KeyframeTrack;
 import dev.obsidian.ObsidianClient;
 import dev.obsidian.client.parent.ParentEditing;
 import dev.obsidian.client.parent.ParentEval;
+import dev.obsidian.client.parent.NullMarkers;
 import dev.obsidian.client.parent.ParentKeyframes;
+import dev.obsidian.client.parent.ParentTimeline;
 import dev.obsidian.parent.CameraPose;
 import dev.obsidian.parent.ParentLink;
 import dev.obsidian.parent.ParentTransform;
@@ -62,6 +64,7 @@ public final class DevParentSelfTest {
         int nul = find(state, NULL_NAME);
         if (camera >= 0 && nul >= 0) {
             checkLoaded(state, camera, nul);
+            checkTimeline(state, camera, nul);
             return;
         }
         camera = addCamera(state);
@@ -210,7 +213,69 @@ public final class DevParentSelfTest {
         check("unparenting keeps world values at keyframes", maxPoseDiff(parentedWorld, worldAtKeys(state, camera)) < 1e-6);
         history(state, true);
         with(state, tracks -> check("undo of unparent restores the links", ParentKeyframes.hasParentLinks(tracks.get(cameraIndex).keyframesByTick)));
+        checkTimeline(state, camera, nul);
         ObsidianClient.LOGGER.info("PARENT-TEST done (run again to check persistence)");
+    }
+
+    /** The Timeline's track-list items (PR N2): icons and names, the track menu edits, the path preview keys. */
+    private static void checkTimeline(EditorState state, int camera, int nul) {
+        with(state, tracks -> {
+            KeyframeTrack cameraTrack = tracks.get(camera);
+            KeyframeTrack nullTrack = tracks.get(nul);
+            check("a null shows the null icon", ParentTimeline.ICON_NULL.equals(ParentTimeline.icon(nullTrack, "x")));
+            check("a parented camera shows the parented icon", ParentTimeline.ICON_CHILD.equals(ParentTimeline.icon(cameraTrack, "x")));
+            check("a null is drawn like an enabled track", ParentTimeline.drawnEnabled(nullTrack, nullTrack.enabled));
+            check("a disabled camera is still drawn disabled", !ParentTimeline.drawnEnabled(cameraTrack, false));
+            check("only cameras can be parented, to nulls", ParentEditing.canParent(cameraTrack, nullTrack)
+                && !ParentEditing.canParent(nullTrack, nullTrack) && !ParentEditing.canParent(nullTrack, cameraTrack));
+            check("a null can't be made a null again", !ParentEditing.canMakeNull(nullTrack));
+            EditorScene scene = ((dev.obsidian.mixin.flashback.EditorStateAccessor) state).obsidian$currentScene();
+            var ticks = NullMarkers.pathTicks(scene, cameraTrack);
+            check("a parented camera's path preview covers its null's keyframes",
+                ticks.keySet().containsAll(nullTrack.keyframesByTick.keySet()) && ticks.keySet().containsAll(cameraTrack.keyframesByTick.keySet()));
+        });
+
+        // Make null / Make camera on a spare camera track, parented first: a null can't also be parented.
+        int spare = addSpareCamera(state);
+        check("parent the spare camera", ParentEditing.parent(state, spare, nul));
+        String id = ParentEditing.makeNull(state, spare);
+        with(state, tracks -> {
+            KeyframeTrack t = tracks.get(spare);
+            check("Make null turns the track into a null", id != null && ParentKeyframes.isNull(t) && id.equals(ParentKeyframes.nullIdOf(t)));
+            check("Make null gets a new id", !id.equals(ParentKeyframes.nullIdOf(tracks.get(nul))));
+            check("Make null removes the parent link", !ParentKeyframes.hasParentLinks(t.keyframesByTick));
+            check("Make null disables the track", !t.enabled);
+        });
+        check("Make camera", ParentEditing.makeCamera(state, spare));
+        with(state, tracks -> check("Make camera removes the null mark", !ParentKeyframes.isNull(tracks.get(spare))));
+        history(state, true);
+        with(state, tracks -> check("undo of Make camera restores the null", ParentKeyframes.isNull(tracks.get(spare))));
+        removeTrack(state, spare);
+        with(state, tracks -> check("the parented camera keeps its null", ParentKeyframes.findNull(tracks,
+            ParentKeyframes.parentIdOf(tracks.get(camera))) == tracks.get(nul)));
+    }
+
+    /**
+     * Dev only ({@code OBSIDIAN_DEV_PARENT_VIEW=1}, for screenshots): shows the camera path, enables the test camera
+     * (not saved) and moves the view to look at the test null and its camera.
+     */
+    public static void view() {
+        EditorState state = EditorStateManager.getCurrent();
+        if (state == null) {
+            return;
+        }
+        int camera = find(state, CAMERA_NAME);
+        if (camera < 0) {
+            return;
+        }
+        state.replayVisuals.cameraPath = true;
+        with(state, tracks -> tracks.get(camera).enabled = true);
+        state.modCount++; // rebuild the camera path, without marking the replay for saving
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        if (player != null) {
+            player.moveTo(0, 77, -12, 0, 22);
+            ObsidianClient.LOGGER.info("PARENT-VIEW moved the view to (0, 77, -12)");
+        }
     }
 
     private static void checkLoaded(EditorState state, int camera, int nul) {
@@ -243,6 +308,28 @@ public final class DevParentSelfTest {
             scene.keyframeTracks.add(track);
             state.markDirty();
             return scene.keyframeTracks.size() - 1;
+        } finally {
+            state.release(stamp);
+        }
+    }
+
+    /** A camera track with two keyframes, added the way Flashback's Add Element does (one undo step), at the end. */
+    private static int addSpareCamera(EditorState state) {
+        long stamp = state.acquireWrite();
+        try {
+            EditorScene scene = state.getCurrentScene(stamp);
+            int index = scene.keyframeTracks.size();
+            scene.push(new EditorSceneHistoryEntry(
+                List.of(new EditorSceneHistoryAction.RemoveTrack(CameraKeyframeType.INSTANCE, index)),
+                List.of(new EditorSceneHistoryAction.AddTrack(CameraKeyframeType.INSTANCE, index),
+                    new EditorSceneHistoryAction.SetKeyframe(CameraKeyframeType.INSTANCE, index, 0,
+                        new CameraKeyframe(new Vector3d(2, 71, 3), 10, 0, 0, InterpolationType.SMOOTH)),
+                    new EditorSceneHistoryAction.SetKeyframe(CameraKeyframeType.INSTANCE, index, 20,
+                        new CameraKeyframe(new Vector3d(3, 71, 3), 20, 0, 0, InterpolationType.SMOOTH))),
+                "Spare camera"));
+            scene.keyframeTracks.get(index).enabled = false;
+            state.markDirty();
+            return index;
         } finally {
             state.release(stamp);
         }
