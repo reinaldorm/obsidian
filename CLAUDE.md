@@ -65,3 +65,6 @@ extras: `TRACKS=n`, `TAB=curve|graph|timeline`, `XDO="<xdotool steps>"`, `KEEP_M
 2. Separate channels (Channel Camera) — per-track Linked / Separate mode: each camera/orbit/shake/entity-tracking
    value gets its own keyframe times and curves, stored as a "keyed" mark on the normal track's keyframes so stock
    Flashback still opens the project. Decisions and PR breakdown (F1-F3): [`docs/channels-plan.md`](docs/channels-plan.md).
+3. Null parenting — After Effects-style nulls: a camera track parented to a Null track (a marked, stock-disabled Camera
+   track) keeps its own keyframes relative to the null, so the null carries it. Plan and PR breakdown (N1-N3):
+   [`docs/null-parenting-plan.md`](docs/null-parenting-plan.md) (open decisions at the end).
