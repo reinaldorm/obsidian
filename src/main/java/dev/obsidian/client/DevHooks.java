@@ -47,6 +47,7 @@ import java.util.stream.Stream;
  *   (adds a test camera track and selects every keyframe) or select the Timeline tab.</li>
  *   <li>{@code OBSIDIAN_DEV_CURVE_TEST=1}: in editor mode, run {@link DevCurveSelfTest} (logs CURVE-TEST lines).</li>
  *   <li>{@code OBSIDIAN_DEV_CHANNEL_TEST=1}: in editor mode, run {@link DevChannelSelfTest} (logs CHANNEL-TEST lines).</li>
+ *   <li>{@code OBSIDIAN_DEV_PARENT_TEST=1}: in editor mode, run {@link DevParentSelfTest} (logs PARENT-TEST lines).</li>
  *   <li>{@code OBSIDIAN_DEV_DOWN=n}: press the down arrow {@code n} times once the replay browser has loaded.</li>
  * </ul>
  */
@@ -167,6 +168,9 @@ public final class DevHooks {
                     }
                     if ("1".equals(System.getenv("OBSIDIAN_DEV_CHANNEL_TEST"))) {
                         DevChannelSelfTest.run();
+                    }
+                    if ("1".equals(System.getenv("OBSIDIAN_DEV_PARENT_TEST"))) {
+                        DevParentSelfTest.run();
                     }
                     String tab = System.getenv("OBSIDIAN_DEV_TAB");
                     if ("curve".equals(tab)) {

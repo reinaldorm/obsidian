@@ -11,6 +11,7 @@ import dev.obsidian.ObsidianClient;
 import dev.obsidian.channel.ChannelMask;
 import dev.obsidian.channel.ChannelValues;
 import dev.obsidian.client.graph.ValueChannels;
+import dev.obsidian.client.parent.ParentKeyframes;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -80,8 +81,8 @@ public final class ChannelHistory {
                     touched.add(remove.tick());
                 }
             }
-            if (!ChannelKeyframes.isSeparate(track.keyframeType, scratch)) {
-                continue;
+            if (!ChannelKeyframes.isSeparate(track.keyframeType, scratch) || ParentKeyframes.hasParentLinks(scratch)) {
+                continue; // parented cameras: their filled-in values come from the parenting sync (ParentSync)
             }
             Map<Integer, Keyframe> changed = new HashMap<>();
             selfHeal(track.keyframeType, track.keyframesByTick, scratch, touched, changed);
@@ -190,7 +191,7 @@ public final class ChannelHistory {
             try {
                 for (EditorScene scene : state.getScenes(stamp)) {
                     for (KeyframeTrack track : scene.keyframeTracks) {
-                        if (ChannelKeyframes.isSeparate(track)) {
+                        if (ChannelKeyframes.isSeparate(track) && !ParentKeyframes.hasParentLinks(track.keyframesByTick)) {
                             keyMismatches(track);
                         }
                     }
