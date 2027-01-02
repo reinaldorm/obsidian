@@ -13,6 +13,7 @@ import com.moulberry.flashback.keyframe.impl.TimeOfDayKeyframe;
 import com.moulberry.flashback.keyframe.impl.TimelapseKeyframe;
 import com.moulberry.flashback.keyframe.impl.TrackEntityKeyframe;
 import dev.obsidian.client.channel.ChannelKeyframes;
+import dev.obsidian.client.parent.ParentKeyframes;
 import dev.obsidian.curve.EaseHolder;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Every Flashback keyframe type builds its own {@code copy()} (used by undo, dragging, copy/paste); carry the custom
- * curve and separate-channel data over in all of them so it is never silently dropped.
+ * curve, separate-channel and parenting data over in all of them so it is never silently dropped.
  */
 @Mixin(value = {
     AudioKeyframe.class, BlockOverrideKeyframe.class, CameraKeyframe.class, CameraOrbitKeyframe.class,
@@ -36,6 +37,7 @@ public abstract class MixinKeyframeCopy {
         if (copy != null && copy != (Object) this) {
             ((EaseHolder) copy).obsidian$setEase(((EaseHolder) this).obsidian$getEase());
             ChannelKeyframes.copy((Keyframe) (Object) this, copy);
+            ParentKeyframes.copy((Keyframe) (Object) this, copy);
         }
     }
 }
