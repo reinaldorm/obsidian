@@ -48,6 +48,7 @@ import java.util.stream.Stream;
  *   <li>{@code OBSIDIAN_DEV_CURVE_TEST=1}: in editor mode, run {@link DevCurveSelfTest} (logs CURVE-TEST lines).</li>
  *   <li>{@code OBSIDIAN_DEV_CHANNEL_TEST=1}: in editor mode, run {@link DevChannelSelfTest} (logs CHANNEL-TEST lines).</li>
  *   <li>{@code OBSIDIAN_DEV_PARENT_TEST=1}: in editor mode, run {@link DevParentSelfTest} (logs PARENT-TEST lines).</li>
+ *   <li>{@code OBSIDIAN_DEV_PARENT_VIEW=1}: in editor mode, look at the parent test null with the camera path shown.</li>
  *   <li>{@code OBSIDIAN_DEV_DOWN=n}: press the down arrow {@code n} times once the replay browser has loaded.</li>
  * </ul>
  */
@@ -171,6 +172,9 @@ public final class DevHooks {
                     }
                     if ("1".equals(System.getenv("OBSIDIAN_DEV_PARENT_TEST"))) {
                         DevParentSelfTest.run();
+                    }
+                    if ("1".equals(System.getenv("OBSIDIAN_DEV_PARENT_VIEW"))) {
+                        DevParentSelfTest.view();
                     }
                     String tab = System.getenv("OBSIDIAN_DEV_TAB");
                     if ("curve".equals(tab)) {
