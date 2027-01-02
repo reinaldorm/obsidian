@@ -11,7 +11,13 @@ extra behavior stored inside normal tracks, with values kept correct for stock F
 **Asked for by the user:** "like using nulls in After Effects: parent the camera so it has its own movements but can
 be moved by a null object."
 
-**Open decisions** are listed at the end; the defaults below are proposals.
+**Decided with the user:**
+- Parenting a camera that already has keyframes **keeps its world motion** (locals computed from the null), like
+  After Effects.
+- **Camera tracks only** can be children at first; Orbit tracks and chains (a null parented to a null) come later.
+- A new null **starts at the current view** (its first keyframe is where you're looking from).
+- **Stay compatible with stock Flashback:** nulls are saved disabled and children keep world values in the normal
+  fields.
 
 ## Constraints from Flashback 0.39.9
 
@@ -92,10 +98,7 @@ be moved by a null object."
 - Hooks sit in the same places as PR B and F1 (`createKeyframeChange`, keyframe adapters, `copy()`, `EditorScene.push`)
   plus `EditorState.applyKeyframes`; re-check them on every Flashback update.
 
-## Open decisions
+## Decisions
 
-1. **Which tracks can be children:** only Camera tracks (proposal), or Orbit tracks too?
-2. **When parenting a camera that already has keyframes:** keep its world motion (proposal, After Effects' default),
-   or keep its values as offsets from the null (the camera jumps to sit relative to the null)?
-3. **Where a new null starts:** at the current view (proposal), or at the camera's first keyframe?
-4. **Stock Flashback compatibility:** as above (nulls disabled, children play their world keyframes), or don't care?
+All four open questions were answered with the proposals (see the top): Camera tracks only; keep world motion when
+parenting; a new null starts at the current view; stay compatible with stock Flashback.

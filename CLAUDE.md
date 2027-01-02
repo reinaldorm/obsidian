@@ -67,4 +67,4 @@ extras: `TRACKS=n`, `TAB=curve|graph|timeline`, `XDO="<xdotool steps>"`, `KEEP_M
    Flashback still opens the project. Decisions and PR breakdown (F1-F3): [`docs/channels-plan.md`](docs/channels-plan.md).
 3. Null parenting — After Effects-style nulls: a camera track parented to a Null track (a marked, stock-disabled Camera
    track) keeps its own keyframes relative to the null, so the null carries it. Plan and PR breakdown (N1-N3):
-   [`docs/null-parenting-plan.md`](docs/null-parenting-plan.md) (open decisions at the end).
+   [`docs/null-parenting-plan.md`](docs/null-parenting-plan.md).
