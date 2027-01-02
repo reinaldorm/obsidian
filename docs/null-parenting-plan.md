@@ -84,15 +84,24 @@ be moved by a null object."
 
 ### Editing
 
-- **Timeline track menu** (the track's "..." menu): *Make null* / *Make camera* on a Camera track; *Parent to ▸ (nulls)*
-  and *Unparent* on a camera track. One undo step each.
+- **Timeline track menu** (the track's "..." menu, also right-click on its name): *Make null* / *Make camera* on a
+  Camera track; *Parent to ▸ (nulls)* and *Unparent* on a camera track. One undo step each. *Add Element > Null* adds a
+  null with one keyframe at the current view and the playhead. As built (N2): the items are drawn at the end of
+  Flashback's `##TrackPopup` (a wrap of its `endPopup`, anchored by a slice on the strings around it) and pushed inside
+  Flashback's own write upgrade (`ParentEditing.*Entry`); making a null removes that track's parent link (no chains);
+  track names aren't in Flashback's undo history, so a new null's default name ("Null 1", ...) is set directly.
   - Parenting **keeps the camera's world motion** at its keyframes (locals computed from the null), like After Effects.
   - Unparenting keeps the world keyframes, so the camera stays where it was at each keyframe.
 - **Adding keyframes works as today:** fly the view and add a keyframe; it's stored in world space and converted to
   local automatically. For a null, the keyframe is the current view too (the null goes where you are).
-- **Null tracks look different:** a null icon in the track list, and children show their parent's name.
+- **Null tracks look different:** a null icon in the track list, and children show their parent's name. As built:
+  children show a "parented" arrow icon and name their null in the tooltip over their name (a suffix would crowd
+  Flashback's fixed-width name column); nulls are drawn like enabled tracks with an inactive enable toggle.
 - **Viewport marker:** the null drawn in the world as small axes (X/Y/Z) with a line to its child cameras, so you can
-  see what you're moving.
+  see what you're moving. As built: drawn with Flashback's camera path (same "Camera path" visual toggle), at the
+  playhead, with a small box at the center; lines go to enabled parented cameras. The camera path preview treats a
+  parented camera's keyframe ticks as its own plus its null's (the span it plays over), so the path shows where the
+  null carries it before the camera's first or after its last keyframe.
 - **Graph Editor:** a child track shows its local values (what its curves shape); the null shows its own.
 
 ### Stretch goals (later)
@@ -106,7 +115,7 @@ be moved by a null object."
 | PR | Content | Size |
 |---|---|---|
 | **N1: Data + evaluation** (done) | Null id and parent link (with local and world values) on camera keyframes (fields, `copy()`, JSON, stripped on paste); pure transform maths in `dev.obsidian.parent` (compose, inverse, yaw/pitch/roll to quaternion and back, with unit tests); composed evaluation in playback and export; world/local sync at `EditorScene.push` and on load; nulls kept disabled; editing operations for N2 (`ParentEditing`: add null, make null / camera, parent, unparent); `DevParentSelfTest` runtime check. No UI. | L |
-| **N2: Timeline + viewport** | Track menu (make null, parent, unparent), null icon and parent name in the track list, composed camera path preview, null marker in the world. | M-L |
+| **N2: Timeline + viewport** (done) | Track menu (make null, parent, unparent), null icon and parent name in the track list, composed camera path preview, null marker in the world. | M-L |
 | **N3: Graph Editor + polish** | Local values in the Graph Editor, tooltips and wording, docs. | S-M |
 
 ## Risks

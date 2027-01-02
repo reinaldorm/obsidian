@@ -78,6 +78,8 @@ public abstract class MixinReplayUI {
         builder.addChar(CurveEditorWindow.ICON_RESET.charAt(0));
         builder.addChar(dev.obsidian.client.editor.GraphEditorWindow.ICON_LINK.charAt(0));
         builder.addChar(dev.obsidian.client.editor.GraphEditorWindow.ICON_UNLINK.charAt(0));
+        builder.addChar(dev.obsidian.client.parent.ParentTimeline.ICON_NULL.charAt(0));
+        builder.addChar(dev.obsidian.client.parent.ParentTimeline.ICON_CHILD.charAt(0));
         return original.call(builder);
     }
 }

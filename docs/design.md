@@ -153,7 +153,18 @@ Timeline: a keyframe with only some values keyed gets a small round hole (`bg.ba
 
 **Graph channel colors.** Only for value-graph lines and their legend dots, in channel order (X, Y, Z, yaw, pitch,
 roll, then repeat): lavender `#B794F6`, teal `#5EEAD4`, sky `#60A5FA`, orchid `#F0ABFC`, amber `#FCD34D`, lime
-`#A3E635`. Light, cool hues readable on `bg.base`; still no red.
+`#A3E635`. Light, cool hues readable on `bg.base`; still no red. The null marker in the world reuses the first three
+for its X/Y/Z axes.
+
+**Null tracks (null parenting).** In the track list a null shows Material "filter_center_focus" instead of the camera
+icon and an unnamed one reads "Null" (new ones are "Null 1", "Null 2", ...); a parented camera shows
+"subdirectory_arrow_right". A null is drawn like an enabled track (name and keyframes at full strength) although
+Flashback keeps it disabled; its enable toggle is inactive, in `text.muted`, with a tooltip saying why. Hovering the
+name says what the null moves, or which null carries the camera. Track menu: after a separator, "Make null" (or
+"Make camera" on a null), "Parent to" with a submenu of nulls (the current one checked and disabled) and "Unparent";
+disabled items explain themselves in a tooltip. "Null" is the last entry of Add Element. In the world (camera path
+on): a small box at the null's center in `text.body`, its three axes in the graph channel colors, and a `text.muted`
+line to each camera parented to it.
 
 **Status bar.** Bottom strip on `bg.surface`. Left: a one-line contextual hint in `text.muted`
 ("Camera 1 track: click to select or drag its name to reorder."). Right: small metrics.

@@ -164,11 +164,25 @@ No UI yet, so this is a regression check plus the dev self-test.
 
 ### Null parenting data (PR N1)
 
-No UI yet (nulls are made from PR N2's Timeline menu), so this is a regression check plus the dev self-test.
+A regression check plus the dev self-test; the editor UI is checked in the next section.
 
 - [ ] Open an existing project (made before this change): every camera track plays, scrubs and exports exactly as before; keyframe edits, drags, copy/paste and undo/redo behave as before.
 - [ ] Separate channels (Graph Editor chain button) and custom curves still work on camera tracks.
 - Runtime self-test (Linux dev only): `SCREEN=editor PARENT_TEST=1 XDO="sleep 40" scripts/ui-screenshot.sh out.png`, then run again with `PARENT_TEST=1` and no sleep; every `PARENT-TEST` line in `run/logs/latest.log` must say PASS (adding a null, parenting keeps the world motion, moving and turning the null carries the camera, undo/redo, following the null past the camera's last keyframe, typed values and new captures, nulls never drive the camera, export of a copied state, JSON and copy, deleting the null and undoing it, unparenting, persistence).
+
+### Null parenting in the Timeline (PR N2)
+
+- [ ] Add Element > Null (last entry): a "Null 1" track appears with the null icon and one keyframe at the playhead, at the current view; a second one is "Null 2". One Ctrl+Z removes it.
+- [ ] The null's name and keyframes look like an enabled track's; its eye toggle is greyed out, clicking it does nothing, and its tooltip says a null never drives the camera. Playing the replay, the null never moves the view.
+- [ ] Record a camera track with a few keyframes, then its menu (the "..." button or right-click on its name) > Parent to > Null 1: the track gets the arrow icon, and hovering its name says "Parented to Null 1". Playback looks exactly as before.
+- [ ] Fly somewhere else, put the playhead on the null's keyframe and press the null track's "+" (Add keyframe), which replaces it with the current view (or type a position in its keyframe popup): the camera's whole path moves with it; facing another direction before pressing "+" swings the camera around the null. Ctrl+Z / Ctrl+Y undo and redo each change.
+- [ ] Give the null a second keyframe later than the camera's last one: after its own last keyframe the camera keeps riding along with the null until the null's last keyframe.
+- [ ] Camera path on (Visuals): the null is drawn at the playhead as a small box with three colored axes and a grey line to the camera; the camera path also shows the part carried by the null after the camera's last keyframe.
+- [ ] Menu > Unparent: the camera stays where it was at each keyframe; the icon goes back to the camera. Parent to is disabled (with a tooltip) when there is no null or the track has no keyframes.
+- [ ] Make null on a camera track with keyframes: it becomes a null (icon, greyed-out toggle); if it was parented, the link is dropped. Make camera on a null: it becomes a normal (disabled) camera track, and cameras parented to it play their own keyframes again. Each is one Ctrl+Z.
+- [ ] Rename a null (double-click or Rename): the name sticks; deleting the null and undoing it brings it back (named "Null" until renamed again, since Flashback's undo doesn't keep names).
+- [ ] Open the project in stock Flashback 0.39.9 (Obsidian removed): it opens; the null is a disabled camera track and the parented camera plays right at its keyframes.
+- Runtime self-test: as for N1 (`PARENT_TEST=1`); the N2 checks (icons, path preview ticks, Make null / Make camera on a spare track) also run on the persistence run. `SCREEN=editor PARENT_VIEW=1 scripts/ui-screenshot.sh out.png` shows the test null in the world with the camera path on.
 
 ## Timeline clipboard
 
